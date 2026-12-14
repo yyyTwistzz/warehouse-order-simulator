@@ -1,0 +1,103 @@
+{
+    "grid": [
+        [
+            "S",
+            ".",
+            ".",
+            ".",
+            "."
+        ],
+        [
+            ".",
+            "X",
+            "X",
+            ".",
+            "."
+        ],
+        [
+            ".",
+            ".",
+            "P",
+            ".",
+            "."
+        ],
+        [
+            ".",
+            "X",
+            ".",
+            ".",
+            "P"
+        ],
+        [
+            ".",
+            ".",
+            ".",
+            ".",
+            "."
+        ]
+    ],
+    "products": {
+        "P001": {
+            "type": "Product",
+            "sku": "P001",
+            "name": "Keyboard",
+            "stock": 8,
+            "reserved": 0,
+            "location": [
+                2,
+                2
+            ]
+        },
+        "P002": {
+            "type": "FragileProduct",
+            "sku": "P002",
+            "name": "Monitor",
+            "stock": 4,
+            "reserved": 0,
+            "location": [
+                3,
+                4
+            ],
+            "fragile": true,
+            "handling_note": "Handle with care"
+        }
+    },
+    "orders": {
+        "O001": {
+            "order_id": "O001",
+            "lines": [
+                {
+                    "sku": "P001",
+                    "quantity": 2
+                },
+                {
+                    "sku": "P002",
+                    "quantity": 1
+                }
+            ],
+            "status": "SHIPPED"
+        },
+        "O002": {
+            "order_id": "O002",
+            "lines": [
+                {
+                    "sku": "P002",
+                    "quantity": 999
+                }
+            ],
+            "status": "CREATED"
+        }
+    },
+    "task_log": [
+        "Product added: P001",
+        "Product added: P002",
+        "Order created: O001",
+        "Order status changed: O001, CREATED -> RESERVED",
+        "Stock reserved for order: O001",
+        "Picking route generated for order: O001",
+        "Order status changed: O001, RESERVED -> PACKED",
+        "Order status changed: O001, PACKED -> SHIPPED",
+        "Order completed and shipped: O001",
+        "Order created: O002"
+    ]
+}

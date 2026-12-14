@@ -1,0 +1,1855 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>仓库订单与拣货路线</title><style>
+*{box-sizing:border-box}body{margin:0;color:#182e32;background:#f6f7f2;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}main{max-width:960px;margin:auto;padding:30px clamp(18px,5vw,60px) 65px}nav,footer,.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between;border-bottom:1px solid #bacbc4;padding-bottom:14px;font-size:14px}a{color:#09605c}header{padding:42px 0 12px}h1{font-size:clamp(30px,5vw,52px);line-height:1.18;letter-spacing:-.04em;margin:6px 0 16px}h2{font-size:22px;margin:5px 0 15px}p{margin:10px 0}header small{color:#486660;letter-spacing:.09em}.panel,details{background:white;border:1px solid #ccd6ce;border-radius:14px;padding:clamp(15px,3vw,28px);margin:18px 0}button,select{font:inherit;padding:6px 13px;border:1px solid #8da79f;border-radius:7px;background:#fff;color:#184541;cursor:pointer}button[aria-pressed=true]{background:#105750;color:white}.readout{padding:12px 16px;background:#e8f2ec;border-left:4px solid #167260}img{width:100%;height:auto;display:block}pre{overflow:auto;padding:14px;background:#edf3ef;border-radius:7px}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid #d5dfda;padding:7px 4px}.grid{display:grid;grid-template-columns:repeat(5,1fr);max-width:330px;gap:4px;margin:18px 0}.cell{aspect-ratio:1.55;background:#eef2ee;display:grid;place-items:center;border-radius:5px}.wall{background:#45575c;color:white}.path{background:#b4e1cc;color:#0b4f43;font-weight:bold}label{display:grid;gap:4px}summary{cursor:pointer;font-weight:bold}footer{margin-top:20px}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #dc7e30;outline-offset:3px}
+
+#source{scroll-margin-top:12px}#source select{width:100%;max-width:100%;min-width:0;flex:1 1 230px;font-size:15px}
+#source .controls{margin:12px 0}#source a{font-size:14px}
+#source pre{margin:0;max-height:68vh;background:#162d32;color:#f4f6fa;font:14px/1.65 Consolas,monospace;tab-size:4;outline-offset:3px}
+#source code b{color:#8fd6ff}#source code i{color:#acbfba;font-style:normal}#source code em{color:#ffcb86;font-style:normal}#source code s{color:#b4e7b0;text-decoration:none}#source code u{color:#f7b5bf;text-decoration:none}
+#source #path{font:13px/1.6 Consolas,monospace;color:#47635c;overflow-wrap:anywhere}
+#source h2{margin-bottom:0}nav a{background:#105750;color:white;padding:7px 14px;text-decoration:none;border-radius:7px}nav a:hover{background:#153a3a}
+</style><main id="top"><nav><span>项目作品集</span><a href="#source">查看源码 ↓</a></nav><header><small>Python · 广度优先搜索</small><h1>仓库订单与拣货路线</h1><p>跟随订单 O001，查看两件键盘和一台显示器从锁定库存到发货的全过程。网页回放取自 Python 后端的演示数据。</p></header><section class="panel"><h2>订单 O001</h2><div class="controls"><button type="button" aria-pressed="true" data-i="0">创建</button><button type="button" aria-pressed="false" data-i="1">锁定库存</button><button type="button" aria-pressed="false" data-i="2">打包</button><button type="button" aria-pressed="false" data-i="3">发货</button></div><p class="readout" id="status" aria-live="polite"></p><table><thead><tr><th>商品</th><th>总库存</th><th>已锁定</th><th>可用</th></tr></thead><tbody id="stock"></tbody></table><h2 style="margin-top:24px">拣货地图</h2><div class="grid"><span data-step="0" data-label="起点" class="cell ">起点</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="障碍" class="cell wall">障碍</span><span data-step="-1" data-label="障碍" class="cell wall">障碍</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="2" data-label="·" class="cell ">·</span><span data-step="3" data-label="·" class="cell ">·</span><span data-step="4" data-label="货位" class="cell ">货位</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="障碍" class="cell wall">障碍</span><span data-step="5" data-label="·" class="cell ">·</span><span data-step="6" data-label="·" class="cell ">·</span><span data-step="7" data-label="货位" class="cell ">货位</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span><span data-step="-1" data-label="·" class="cell ">·</span></div><p id="route"></p></section><details><summary>在电脑上运行完整程序</summary><pre>python server.py</pre><p>在解压后的项目文件夹中用 Python 3 启动服务，在浏览器打开 <code>http://127.0.0.1:8080</code> 操作完整系统。</p></details><section class="panel" id="source"><h2>项目源码</h2><p>在 project.py 中搜索 generate_pick_route，就能看到拣货路线如何生成。</p>
+<div class="controls"><select aria-label="选择源码文件" id="filelist"><option value="project.py">project.py</option><option value="server.py">server.py</option><option value="static/index.html">static/index.html</option><option value="启动.bat">启动.bat</option><option value="sample_data.json">sample_data.json</option></select><button id="savefile" type="button">下载当前文件</button></div>
+<p id="path" aria-live="polite"></p><pre tabindex="0" aria-label="project.py"><code><s>"""
+project.py
+Mini Warehouse Order Fulfillment Simulator
+
+说明：
+1. 本文件是整个项目的 backend 核心模块。
+2. UI 同学只需要 import 本文件中的函数，不要重写库存、订单、BFS 等业务逻辑
+3. 代码按功能分区，并在复杂逻辑处加入中文注释，方便组员理解和展示
+4. 运行方式：
+   python project.py
+"""</s>
+
+<b>from</b> collections <b>import</b> deque
+<b>import</b> json
+
+
+
+<i># 1. 自定义异常类 Exception Classes</i>
+<i># 目的：</i>
+<i># - 不要让程序遇到错误就直接崩溃</i>
+<i># - 用清晰的异常类型说明错误原因</i>
+<i># - 方便 UI 层捕获错误后弹窗提示</i>
+<i># - 方便 5 号同学讲 Exception Handling</i>
+
+
+<b>class</b> <em>WarehouseError</em>(Exception):
+
+    <s>"""仓库系统的基础异常类 其他异常都继承它"""</s>
+
+    <b>pass</b>
+
+
+<b>class</b> <em>InvalidLocationError</em>(WarehouseError):
+
+    <s>"""位置非法 例如越界或放在障碍物上"""</s>
+
+    <b>pass</b>
+
+
+<b>class</b> <em>InsufficientStockError</em>(WarehouseError):
+
+    <s>"""库存不足 不能锁定订单。"""</s>
+
+    <b>pass</b>
+
+
+<b>class</b> <em>InvalidOrderStatusError</em>(WarehouseError):
+
+    <s>"""订单状态不允许进行当前操作"""</s>
+
+    <b>pass</b>
+
+
+<b>class</b> <em>RouteNotFoundError</em>(WarehouseError):
+
+    <s>"""BFS 找不到可行路径"""</s> <i># BFS:广度优先搜索即一层一层往外搜</i>
+
+    <b>pass</b>
+
+
+
+<i># 2. 商品数据模型 Product / FragileProduct</i>
+<i># 这部分主要给 3 号同学讲：</i>
+<i># - Product 是普通商品类</i>
+<i># - FragileProduct 继承 Product，用于展示 OOP inheritance(OOP父类子类那一块)</i>
+<i># - stock 表示真实库存</i>
+<i># - reserved 表示已被订单锁定但还没有出库的库存</i>
+<i># - available_stock = stock - reserved 表示剩余库存 用于防止超卖</i>
+
+
+<b>class</b> <em>Product</em>:
+
+    <s>"""普通商品类。"""</s>
+
+    <b>def</b> <em>__init__</em>(self, sku, name, stock, location): <i># SKU = Stock Keeping Unit(库存保有单位) 是商品的唯一标识符即商品的身份证号码</i>
+        <b>if</b> stock &lt; <u>0</u>:
+            <b>raise</b> WarehouseError(<s>"</s><s>Stock cannot be negative.</s><s>"</s>)
+
+        self.sku = sku
+        self.name = name
+        self.stock = stock
+        self.reserved = <u>0</u>
+        self.location = tuple(location)
+
+    @property <i># 给 available_stock用 让它像属性一样用 像方法一样算</i>
+    <b>def</b> <em>available_stock</em>(self):
+
+        <s>"""
+        可用库存 = 真实库存 - 已锁定库存
+
+        复杂逻辑解释：
+        创建订单时不应该马上扣 stock
+        因为订单可能取消，或者还没有完成出库
+        所以系统先把商品数量放进 reserved
+        这样可以防止其他订单重复使用同一批库存
+        """</s>
+
+        <b>return</b> self.stock - self.reserved
+
+    <b>def</b> <em>to_dict</em>(self):
+
+        <s>"""把商品对象转换成字典，方便保存为 JSON"""</s>
+
+        <b>return</b> {
+            <s>"</s><s>type</s><s>"</s>: <s>"</s><s>Product</s><s>"</s>,
+            <s>"</s><s>sku</s><s>"</s>: self.sku,
+            <s>"</s><s>name</s><s>"</s>: self.name,
+            <s>"</s><s>stock</s><s>"</s>: self.stock,
+            <s>"</s><s>reserved</s><s>"</s>: self.reserved,
+            <s>"</s><s>location</s><s>"</s>: list(self.location),
+        }
+
+    @classmethod <i># 工厂方法：接收一个字典(比如从JSON读出来的数据)，自动创建并返回一个Proudct对象</i>
+    <b>def</b> <em>from_dict</em>(cls, data):
+
+        <s>"""从字典恢复普通商品对象"""</s>
+
+        product = cls(  <i># cls 等价于Product本身</i>
+            sku=data[<s>"</s><s>sku</s><s>"</s>],
+            name=data[<s>"</s><s>name</s><s>"</s>],
+            stock=data[<s>"</s><s>stock</s><s>"</s>],
+            location=tuple(data[<s>"</s><s>location</s><s>"</s>]),
+        )
+        product.reserved = data.get(<s>"</s><s>reserved</s><s>"</s>, <u>0</u>)
+        <b>return</b> product
+
+    <b>def</b> <em>__repr__</em>(self): <i># __repr__ 作用是为了打印时返回字符串而不是存储地址(不理解可以参考ch10的课件)</i>
+        <b>return</b> (
+            <s>f</s><s>"</s><s>Product(sku=</s><s>{</s>self.sku<s>}</s><s>, name=</s><s>{</s>self.name<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>stock=</s><s>{</s>self.stock<s>}</s><s>, reserved=</s><s>{</s>self.reserved<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>location=</s><s>{</s>self.location<s>}</s><s>)</s><s>"</s>
+        )
+
+
+<b>class</b> <em>FragileProduct</em>(Product):
+
+    <s>"""易碎商品类，继承 Product"""</s>
+
+    <b>def</b> <em>__init__</em>(self, sku, name, stock, location, handling_note=<s>"</s><s>Handle with care</s><s>"</s>):
+        super().<em>__init__</em>(sku, name, stock, location)
+        self.fragile = <b>True</b>
+        self.handling_note = handling_note
+
+    <b>def</b> <em>to_dict</em>(self):
+
+        <s>"""把易碎商品对象转换成字典，方便保存为 JSON"""</s>
+
+        data = super().to_dict()
+        data[<s>"</s><s>type</s><s>"</s>] = <s>"</s><s>FragileProduct</s><s>"</s>
+        data[<s>"</s><s>fragile</s><s>"</s>] = self.fragile
+        data[<s>"</s><s>handling_note</s><s>"</s>] = self.handling_note
+        <b>return</b> data
+
+    @classmethod
+    <b>def</b> <em>from_dict</em>(cls, data):
+
+        <s>"""从字典恢复易碎商品对象"""</s>
+
+        product = cls(
+            sku=data[<s>"</s><s>sku</s><s>"</s>],
+            name=data[<s>"</s><s>name</s><s>"</s>],
+            stock=data[<s>"</s><s>stock</s><s>"</s>],
+            location=tuple(data[<s>"</s><s>location</s><s>"</s>]),
+            handling_note=data.get(<s>"</s><s>handling_note</s><s>"</s>, <s>"</s><s>Handle with care</s><s>"</s>),
+        )
+        product.reserved = data.get(<s>"</s><s>reserved</s><s>"</s>, <u>0</u>)
+        <b>return</b> product
+
+
+
+<i># 3. 订单数据模型 OrderLine / Order</i>
+<i># 这部分主要给 4 号同学讲：</i>
+<i># - 一个订单 Order 可以包含多个 OrderLine</i>
+<i># - 每个 OrderLine 表示一个 SKU 和数量</i>
+<i># - 订单状态通过 status 字段管理</i>
+
+
+<b>class</b> <em>OrderLine</em>:
+
+    <s>"""订单中的一行商品，例如 P001 x 2"""</s> <i># P001 x 2 这个编号就是SKU是商品的唯一标识符</i>
+
+    <b>def</b> <em>__init__</em>(self, sku, quantity):
+        <b>if</b> quantity &lt;= <u>0</u>:
+            <b>raise</b> WarehouseError(<s>"</s><s>Order quantity must be positive.</s><s>"</s>)
+
+        self.sku = sku
+        self.quantity = quantity
+
+    <b>def</b> <em>to_dict</em>(self):
+        <b>return</b> {
+            <s>"</s><s>sku</s><s>"</s>: self.sku,
+            <s>"</s><s>quantity</s><s>"</s>: self.quantity,
+        }
+
+    @classmethod
+    <b>def</b> <em>from_dict</em>(cls, data):
+        <b>return</b> cls(
+            sku=data[<s>"</s><s>sku</s><s>"</s>],
+            quantity=data[<s>"</s><s>quantity</s><s>"</s>],
+        )
+
+    <b>def</b> <em>__repr__</em>(self):
+        <b>return</b> <s>f</s><s>"</s><s>OrderLine(sku=</s><s>{</s>self.sku<s>}</s><s>, quantity=</s><s>{</s>self.quantity<s>}</s><s>)</s><s>"</s>
+
+
+<b>class</b> <em>Order</em>:
+
+    <s>"""订单类"""</s>
+
+    CREATED = <s>"</s><s>CREATED</s><s>"</s>
+    RESERVED = <s>"</s><s>RESERVED</s><s>"</s>
+    PACKED = <s>"</s><s>PACKED</s><s>"</s>
+    SHIPPED = <s>"</s><s>SHIPPED</s><s>"</s>
+    CANCELLED = <s>"</s><s>CANCELLED</s><s>"</s>
+    RETURNED = <s>"</s><s>RETURNED</s><s>"</s>
+
+    <b>def</b> <em>__init__</em>(self, order_id, lines):
+        self.order_id = order_id
+        self.lines = lines
+        self.status = Order.CREATED
+
+    <b>def</b> <em>to_dict</em>(self):
+        <b>return</b> {
+            <s>"</s><s>order_id</s><s>"</s>: self.order_id,
+            <s>"</s><s>lines</s><s>"</s>: [line.to_dict() <b>for</b> line in self.lines],
+            <s>"</s><s>status</s><s>"</s>: self.status,
+        }
+
+    @classmethod
+    <b>def</b> <em>from_dict</em>(cls, data):
+        lines = [OrderLine.from_dict(item) <b>for</b> item in data[<s>"</s><s>lines</s><s>"</s>]]
+        order = cls(order_id=data[<s>"</s><s>order_id</s><s>"</s>], lines=lines)
+        order.status = data.get(<s>"</s><s>status</s><s>"</s>, Order.CREATED)
+        <b>return</b> order
+
+    <b>def</b> <em>__repr__</em>(self):
+        <b>return</b> (
+            <s>f</s><s>"</s><s>Order(order_id=</s><s>{</s>self.order_id<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>status=</s><s>{</s>self.status<s>}</s><s>, lines=</s><s>{</s>self.lines<s>}</s><s>)</s><s>"</s>
+        )
+
+
+
+<i># 4. 仓库类 Warehouse</i>
+<i># 这部分主要给 3 号同学和你自己讲：</i>
+<i># - grid 是二维地图</i>
+<i># - products 是商品字典</i>
+<i># - orders 是订单字典</i>
+<i># - task_log 是操作日志</i>
+<i>#</i>
+<i># 地图符号建议：</i>
+<i># S = Start，拣货员起点</i>
+<i># . = Path，可通行区域</i>
+<i># X = Obstacle，障碍物</i>
+<i># P = Product shelf，货架或商品位置</i>
+
+
+<b>class</b> <em>Warehouse</em>:
+
+    <s>"""仓库类，保存地图、商品、订单和日志"""</s>
+
+    <b>def</b> <em>__init__</em>(self, grid):
+        <b>if</b> not grid or not grid[<u>0</u>]:
+            <b>raise</b> WarehouseError(<s>"</s><s>Warehouse grid cannot be empty.</s><s>"</s>)
+
+        self.grid = grid
+        self.products = {}
+        self.orders = {}
+        self.task_log = []
+
+    <b>def</b> <em>add_log</em>(self, message):
+
+        <s>"""记录操作日志，方便 demo 和 debug"""</s>
+
+        self.task_log.append(message)
+
+    <b>def</b> <em>to_dict</em>(self):
+
+        <s>"""把整个仓库转换成字典，方便保存为 JSON"""</s>
+
+        <b>return</b> {
+            <s>"</s><s>grid</s><s>"</s>: self.grid,
+            <s>"</s><s>products</s><s>"</s>: {
+                sku: product.to_dict()
+                <b>for</b> sku, product in self.products.items()
+            },
+            <s>"</s><s>orders</s><s>"</s>: {
+                order_id: order.to_dict()
+                <b>for</b> order_id, order in self.orders.items()
+            },
+            <s>"</s><s>task_log</s><s>"</s>: self.task_log,
+        }
+
+    @classmethod
+    <b>def</b> <em>from_dict</em>(cls, data):
+
+        <s>"""从字典恢复仓库对象"""</s>
+
+        warehouse = cls(grid=data[<s>"</s><s>grid</s><s>"</s>])
+
+        <i># 恢复 products</i>
+        <b>for</b> sku, product_data in data.get(<s>"</s><s>products</s><s>"</s>, {}).items():
+            product_type = product_data.get(<s>"</s><s>type</s><s>"</s>, <s>"</s><s>Product</s><s>"</s>)
+
+            <b>if</b> product_type == <s>"</s><s>FragileProduct</s><s>"</s>:
+                product = FragileProduct.from_dict(product_data)
+            <b>else</b>:
+                product = Product.from_dict(product_data)
+
+            warehouse.products[sku] = product
+
+        <i># 恢复 orders</i>
+        <b>for</b> order_id, order_data in data.get(<s>"</s><s>orders</s><s>"</s>, {}).items():
+            warehouse.orders[order_id] = Order.from_dict(order_data)
+
+        warehouse.task_log = data.get(<s>"</s><s>task_log</s><s>"</s>, [])
+        <b>return</b> warehouse
+
+
+
+<i># 5. 仓库地图与商品管理函数</i>
+<i># UI 对应：</i>
+<i># - Add Product 按钮调用 add_product()</i>
+<i># - Search Product 输入框调用 search_product()</i>
+<i># - Restock Product 按钮调用 restock_product()</i>
+
+
+<b>def</b> <em>validate_location</em>(warehouse, location):
+
+    <s>"""
+    校验商品位置是否合法
+
+    合法条件：
+    1. 坐标不能越界
+    2. 坐标不能是障碍物 X
+    3. 坐标必须在地图范围内
+
+    注意：
+    这里允许商品放在 "." 或 "P" 上
+    如果你们想更严格，可以改成只允许放在 "P" 上
+    """</s>
+
+    row, col = tuple(location)
+
+    <b>if</b> row &lt; <u>0</u> or col &lt; <u>0</u>:
+        <b>raise</b> InvalidLocationError(<s>"</s><s>Location is out of range.</s><s>"</s>)
+
+    <b>if</b> row &gt;= len(warehouse.grid):
+        <b>raise</b> InvalidLocationError(<s>"</s><s>Location row is out of range.</s><s>"</s>)
+
+    <b>if</b> col &gt;= len(warehouse.grid[<u>0</u>]):
+        <b>raise</b> InvalidLocationError(<s>"</s><s>Location column is out of range.</s><s>"</s>)
+
+    <b>if</b> warehouse.grid[row][col] == <s>"</s><s>X</s><s>"</s>:
+        <b>raise</b> InvalidLocationError(<s>"</s><s>Cannot place product on an obstacle.</s><s>"</s>)
+
+    <b>return</b> <b>True</b>
+
+
+<b>def</b> <em>add_product</em>(warehouse, sku, name, stock, location, fragile=<b>False</b>):
+
+    <s>"""
+    添加商品。
+
+    参数：
+    warehouse: Warehouse 对象
+    sku: 商品编号，例如 P001
+    name: 商品名称
+    stock: 初始库存
+    location: 商品位置，例如 (2, 2)
+    fragile: 是否为易碎品
+
+    返回：
+    Product 或 FragileProduct 对象
+    """</s>
+
+    validate_location(warehouse, location)
+
+    <b>if</b> sku in warehouse.products:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>SKU already exists: </s><s>{</s>sku<s>}</s><s>"</s>)
+
+    <b>if</b> fragile:
+        product = FragileProduct(sku, name, stock, location)
+    <b>else</b>:
+        product = Product(sku, name, stock, location)
+
+    warehouse.products[sku] = product
+    warehouse.add_log(<s>f</s><s>"</s><s>Product added: </s><s>{</s>sku<s>}</s><s>"</s>)
+    <b>return</b> product
+
+
+<b>def</b> <em>search_product</em>(warehouse, keyword):
+
+    <s>"""
+    按 SKU 或商品名称搜索商品
+    UI 可以把搜索框内容传进来
+    """</s>
+
+    keyword = keyword.lower()
+    results = []
+
+    <b>for</b> product in warehouse.products.values():
+        <b>if</b> keyword in product.sku.lower() or keyword in product.name.lower():
+            results.append(product)
+
+    <b>return</b> results
+
+
+<b>def</b> <em>restock_product</em>(warehouse, sku, quantity):
+
+    <s>"""
+    补货函数
+
+    例子：
+    restock_product(warehouse, "P001", 5)
+    表示给 P001 增加 5 个库存
+    """</s>
+
+    <b>if</b> quantity &lt;= <u>0</u>:
+        <b>raise</b> WarehouseError(<s>"</s><s>Restock quantity must be positive.</s><s>"</s>)
+
+    <b>if</b> sku not in warehouse.products:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Product not found: </s><s>{</s>sku<s>}</s><s>"</s>)
+
+    product = warehouse.products[sku]
+    product.stock += quantity
+
+    warehouse.add_log(<s>f</s><s>"</s><s>Product restocked: </s><s>{</s>sku<s>}</s><s>, quantity=</s><s>{</s>quantity<s>}</s><s>"</s>)
+    <b>return</b> product
+
+
+
+<i># 6. 订单状态机 Status Machine</i>
+<i># 这部分主要给 4 号同学讲：</i>
+<i># 订单不是随便改状态，而是有合法路径。</i>
+<i>#</i>
+<i># 合法路径：</i>
+<i># CREATED  -&gt; RESERVED</i>
+<i># CREATED  -&gt; CANCELLED</i>
+<i># RESERVED -&gt; PACKED</i>
+<i># RESERVED -&gt; SHIPPED</i>
+<i># RESERVED -&gt; CANCELLED</i>
+<i># PACKED   -&gt; SHIPPED</i>
+<i># PACKED   -&gt; CANCELLED</i>
+<i># SHIPPED  -&gt; RETURNED</i>
+<i>#</i>
+<i># CANCELLED 和 RETURNED 是终止状态，不能继续改。</i>
+
+
+ALLOWED_STATUS_TRANSITIONS = {
+    Order.CREATED: {Order.RESERVED, Order.CANCELLED},
+    Order.RESERVED: {Order.PACKED, Order.SHIPPED, Order.CANCELLED},
+    Order.PACKED: {Order.SHIPPED, Order.CANCELLED},
+    Order.SHIPPED: {Order.RETURNED},
+    Order.CANCELLED: set(),
+    Order.RETURNED: set(),
+}
+
+
+<b>def</b> <em>change_order_status</em>(warehouse, order_id, new_status):
+
+    <s>"""
+    修改订单状态，并检查状态转换是否合法
+
+    注意：
+    这个函数只改状态，不处理库存
+    库存变化必须由 reserve_stock、complete_order cancel_order
+    return_order 这些业务函数处理
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+    old_status = order.status
+
+    <b>if</b> new_status not in ALLOWED_STATUS_TRANSITIONS.get(old_status, set()):
+        <b>raise</b> InvalidOrderStatusError(
+            <s>f</s><s>"</s><s>Invalid status change: </s><s>{</s>old_status<s>}</s><s> -&gt; </s><s>{</s>new_status<s>}</s><s>"</s>
+        )
+
+    order.status = new_status
+    warehouse.add_log(<s>f</s><s>"</s><s>Order status changed: </s><s>{</s>order_id<s>}</s><s>, </s><s>{</s>old_status<s>}</s><s> -&gt; </s><s>{</s>new_status<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+
+<i># 7. 订单创建、库存锁定、出库、取消、退货</i>
+<i># 这部分是项目最核心的业务逻辑</i>
+<i># 重点讲清楚：</i>
+<i># - create_order 不扣库存</i>
+<i># - reserve_stock 锁定库存</i>
+<i># - complete_order 才真正扣 stock</i>
+<i># - cancel_order 会释放 reserved</i>
+<i># - return_order 会把已出库的库存加回来</i>
+
+
+<b>def</b> <em>create_order</em>(warehouse, order_id, lines):
+
+    <s>"""
+    创建订单
+
+    参数 lines 示例：
+    [("P001", 2), ("P002", 1)]
+
+    注意：
+    创建订单时只记录订单，不扣库存，也不锁定库存
+    """</s>
+
+    <b>if</b> order_id in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order already exists: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order_lines = []
+
+    <b>for</b> sku, quantity in lines:
+        <b>if</b> sku not in warehouse.products:
+            <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Product not found: </s><s>{</s>sku<s>}</s><s>"</s>)
+
+        order_lines.append(OrderLine(sku, quantity))
+
+    order = Order(order_id, order_lines)
+    warehouse.orders[order_id] = order
+    warehouse.add_log(<s>f</s><s>"</s><s>Order created: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+<b>def</b> <em>reserve_stock</em>(warehouse, order_id):
+
+    <s>"""
+    锁定库存
+
+    复杂逻辑解释：
+    这里分成两个循环，不要合并成一个循环
+
+    第一个循环：先检查所有商品的 available_stock 是否足够
+    第二个循环：确认全部足够之后，再真正增加 reserved
+
+    为什么要这样？
+    如果一个订单有 3 个商品：
+    - 第 1 个商品库存足够
+    - 第 2 个商品库存不足
+    如果边检查边 reserved，就会出现第 1 个商品已经锁定，
+    但订单整体失败的尴尬情况
+    所以必须先全部检查，再统一锁定
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+
+    <b>if</b> order.status != Order.CREATED:
+        <b>raise</b> InvalidOrderStatusError(<s>"</s><s>Only CREATED orders can reserve stock.</s><s>"</s>)
+
+    <i># 第一轮：只检查，不修改数据</i>
+    <b>for</b> line in order.lines:
+        product = warehouse.products[line.sku]
+
+        <b>if</b> product.available_stock &lt; line.quantity:
+            <b>raise</b> InsufficientStockError(
+                <s>f</s><s>"</s><s>Not enough available stock for </s><s>{</s>line.sku<s>}</s><s>. </s><s>"</s>
+                <s>f</s><s>"</s><s>Required=</s><s>{</s>line.quantity<s>}</s><s>, available=</s><s>{</s>product.available_stock<s>}</s><s>"</s>
+            )
+
+    <i># 第二轮：确认全部够了，再统一锁定</i>
+    <b>for</b> line in order.lines:
+        product = warehouse.products[line.sku]
+        product.reserved += line.quantity
+
+    change_order_status(warehouse, order_id, Order.RESERVED)
+    warehouse.add_log(<s>f</s><s>"</s><s>Stock reserved for order: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+<b>def</b> <em>release_reserved_stock</em>(warehouse, order_id):
+
+    <s>"""
+    释放锁定库存
+
+    使用场景：
+    - 订单取消
+    - 其他异常流程需要回滚库存锁定
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+
+    <b>if</b> order.status not in {Order.RESERVED, Order.PACKED}:
+        <b>raise</b> InvalidOrderStatusError(
+            <s>"</s><s>Only RESERVED or PACKED orders can release reserved stock.</s><s>"</s>
+        )
+
+    <b>for</b> line in order.lines:
+        product = warehouse.products[line.sku]
+        product.reserved -= line.quantity
+
+        <i># 防御性检查：理论上不应该小于 0</i>
+        <b>if</b> product.reserved &lt; <u>0</u>:
+            product.reserved = <u>0</u>
+
+    warehouse.add_log(<s>f</s><s>"</s><s>Reserved stock released for order: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+<b>def</b> <em>pack_order</em>(warehouse, order_id):
+
+    <s>"""
+    打包订单
+
+    注意：
+    PACKED 只是订单流程状态，不改变库存
+    真正扣库存发生在 complete_order()
+    """</s>
+
+    <b>return</b> change_order_status(warehouse, order_id, Order.PACKED)
+
+
+<b>def</b> <em>complete_order</em>(warehouse, order_id):
+
+    <s>"""
+    完成订单 / 出库发货。
+
+    复杂逻辑解释：
+    - 如果订单是 RESERVED，可以先自动进入 PACKED，再进入 SHIPPED
+    - 如果订单已经是 PACKED，可以直接 SHIPPED
+    - 真正的 stock 扣减发生在这里
+    - reserved 也在这里减少，因为锁定库存已经变成实际出库库存
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+
+    <b>if</b> order.status not in {Order.RESERVED, Order.PACKED}:
+        <b>raise</b> InvalidOrderStatusError(
+            <s>"</s><s>Only RESERVED or PACKED orders can be completed.</s><s>"</s>
+        )
+
+    <i># 如果还没有打包，先自动打包，方便 UI 一个按钮完成流程</i>
+    <b>if</b> order.status == Order.RESERVED:
+        change_order_status(warehouse, order_id, Order.PACKED)
+
+    <i># 扣减库存</i>
+    <b>for</b> line in order.lines:
+        product = warehouse.products[line.sku]
+
+        product.stock -= line.quantity
+        product.reserved -= line.quantity
+
+        <i># 防御性检查：避免出现负数</i>
+        <b>if</b> product.stock &lt; <u>0</u>:
+            <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Stock became negative for </s><s>{</s>line.sku<s>}</s><s>"</s>)
+
+        <b>if</b> product.reserved &lt; <u>0</u>:
+            product.reserved = <u>0</u>
+
+    change_order_status(warehouse, order_id, Order.SHIPPED)
+    warehouse.add_log(<s>f</s><s>"</s><s>Order completed and shipped: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+<b>def</b> <em>cancel_order</em>(warehouse, order_id):
+
+    <s>"""
+    取消订单。
+
+    逻辑：
+    - CREATED 订单：可以直接取消，因为没有锁库存。
+    - RESERVED/PACKED 订单：必须先释放 reserved，再取消。
+    - SHIPPED/RETURNED 订单：不能取消。
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+
+    <b>if</b> order.status in {Order.SHIPPED, Order.RETURNED, Order.CANCELLED}:
+        <b>raise</b> InvalidOrderStatusError(
+            <s>f</s><s>"</s><s>Order in status </s><s>{</s>order.status<s>}</s><s> cannot be cancelled.</s><s>"</s>
+        )
+
+    <b>if</b> order.status in {Order.RESERVED, Order.PACKED}:
+        release_reserved_stock(warehouse, order_id)
+
+    change_order_status(warehouse, order_id, Order.CANCELLED)
+    warehouse.add_log(<s>f</s><s>"</s><s>Order cancelled: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+<b>def</b> <em>return_order</em>(warehouse, order_id):
+
+    <s>"""
+    退货
+
+    逻辑：
+    - 只有 SHIPPED 的订单可以退货
+    - 退货后，把商品数量加回 stock
+    - 状态变成 RETURNED
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+
+    <b>if</b> order.status != Order.SHIPPED:
+        <b>raise</b> InvalidOrderStatusError(<s>"</s><s>Only SHIPPED orders can be returned.</s><s>"</s>)
+
+    <b>for</b> line in order.lines:
+        product = warehouse.products[line.sku]
+        product.stock += line.quantity
+
+    change_order_status(warehouse, order_id, Order.RETURNED)
+    warehouse.add_log(<s>f</s><s>"</s><s>Order returned: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> order
+
+
+
+<i># 8. BFS 拣货路径算法</i>
+<i># 这部分主要给 5 号同学讲：</i>
+<i># - BFS = Breadth-First Search，广度优先搜索</i>
+<i># - 因为仓库地图中每一步移动成本一样，所以 BFS 可以找最短路径</i>
+<i># - X 是障碍物，不能通过</i>
+<i># - 如果找不到路径，抛出 RouteNotFoundError</i>
+
+
+<b>def</b> <em>find_start_location</em>(warehouse):
+
+    <s>"""
+    在地图中找到 S 起点位置。
+    """</s>
+
+    <b>for</b> row_index, row in enumerate(warehouse.grid):
+        <b>for</b> col_index, cell in enumerate(row):
+            <b>if</b> cell == <s>"</s><s>S</s><s>"</s>:
+                <b>return</b> (row_index, col_index)
+
+    <b>raise</b> WarehouseError(<s>"</s><s>Start location </s><s>'</s><s>S</s><s>'</s><s> not found in warehouse grid.</s><s>"</s>)
+
+
+<b>def</b> <em>is_walkable</em>(warehouse, location):
+
+    <s>"""
+    判断一个位置是否可以通过
+
+    规则：
+    - 越界不可走
+    - X 障碍物不可走
+    - S、.、P 都可以走
+    """</s>
+
+    row, col = location
+
+    <b>if</b> row &lt; <u>0</u> or col &lt; <u>0</u>:
+        <b>return</b> <b>False</b>
+
+    <b>if</b> row &gt;= len(warehouse.grid):
+        <b>return</b> <b>False</b>
+
+    <b>if</b> col &gt;= len(warehouse.grid[<u>0</u>]):
+        <b>return</b> <b>False</b>
+
+    <b>if</b> warehouse.grid[row][col] == <s>"</s><s>X</s><s>"</s>:
+        <b>return</b> <b>False</b>
+
+    <b>return</b> <b>True</b>
+
+
+<b>def</b> <em>find_shortest_path</em>(warehouse, start, target):
+
+    <s>"""
+    BFS 寻找从 start 到 target 的最短路径
+
+    参数：
+    start: 起点坐标，例如 (0, 0)
+    target: 目标坐标，例如 (2, 2)
+
+    返回：
+    路径列表，例如 [(0,0), (0,1), (0,2), (1,2), (2,2)]
+
+    复杂逻辑解释：
+    queue 里保存两个东西：
+    1. current 当前坐标
+    2. path 从起点走到 current 的完整路径
+
+    每次从队列左边取出一个位置，然后尝试向上下左右扩展
+    因为 BFS 是按层扩展，所以第一次到达 target 时，路径一定是最短的
+    """</s>
+
+    start = tuple(start)
+    target = tuple(target)
+
+    <b>if</b> not is_walkable(warehouse, start):
+        <b>raise</b> InvalidLocationError(<s>f</s><s>"</s><s>Start location is not walkable: </s><s>{</s>start<s>}</s><s>"</s>)
+
+    <b>if</b> not is_walkable(warehouse, target):
+        <b>raise</b> InvalidLocationError(<s>f</s><s>"</s><s>Target location is not walkable: </s><s>{</s>target<s>}</s><s>"</s>)
+
+    queue = deque()
+    queue.append((start, [start]))
+
+    visited = set()
+    visited.add(start)
+
+    <i># 上、下、左、右四个方向</i>
+    directions = [
+        (-<u>1</u>, <u>0</u>),  <i># up</i>
+        (<u>1</u>, <u>0</u>),   <i># down</i>
+        (<u>0</u>, -<u>1</u>),  <i># left</i>
+        (<u>0</u>, <u>1</u>),   <i># right</i>
+    ]
+
+    <b>while</b> queue:
+        current, path = queue.popleft()
+
+        <b>if</b> current == target:
+            <b>return</b> path
+
+        current_row, current_col = current
+
+        <b>for</b> row_change, col_change in directions:
+            next_location = (
+                current_row + row_change,
+                current_col + col_change,
+            )
+
+            <b>if</b> not is_walkable(warehouse, next_location):
+                <b>continue</b>
+
+            <b>if</b> next_location in visited:
+                <b>continue</b>
+
+            visited.add(next_location)
+            queue.append((next_location, path + [next_location]))
+
+    <b>raise</b> RouteNotFoundError(<s>f</s><s>"</s><s>No route found from </s><s>{</s>start<s>}</s><s> to </s><s>{</s>target<s>}</s><s>.</s><s>"</s>)
+
+
+<b>def</b> <em>generate_pick_route</em>(warehouse, order_id):
+
+    <s>"""
+    根据订单生成拣货路线
+
+    简化策略：
+    - 从 S 起点出发
+    - 按订单商品顺序依次去每个商品位置
+    - 每一段都用 BFS 找最短路
+    - 最后把多段路径拼接成一条完整路线
+
+    注意：
+    这不是最优 TSP 路径规划，而是课程项目中足够清晰、可解释的版本
+    如果后续想提升，可以加入最近邻算法或 TSP 近似算法
+    """</s>
+
+    <b>if</b> order_id not in warehouse.orders:
+        <b>raise</b> WarehouseError(<s>f</s><s>"</s><s>Order not found: </s><s>{</s>order_id<s>}</s><s>"</s>)
+
+    order = warehouse.orders[order_id]
+
+    <b>if</b> order.status not in {Order.RESERVED, Order.PACKED}:
+        <b>raise</b> InvalidOrderStatusError(
+            <s>"</s><s>Only RESERVED or PACKED orders can generate picking route.</s><s>"</s>
+        )
+
+    current_location = find_start_location(warehouse)
+    full_route = []
+
+    <b>for</b> line in order.lines:
+        product = warehouse.products[line.sku]
+        target_location = product.location
+
+        path = find_shortest_path(
+            warehouse,
+            start=current_location,
+            target=target_location,
+        )
+
+        <i># 拼接路径时要避免重复连接点</i>
+        <i># 例如上一段结尾是 (2,2)，下一段开头也是 (2,2)，不能重复加入</i>
+        <b>if</b> not full_route:
+            full_route.extend(path)
+        <b>else</b>:
+            full_route.extend(path[<u>1</u>:])
+
+        current_location = target_location
+
+    warehouse.add_log(<s>f</s><s>"</s><s>Picking route generated for order: </s><s>{</s>order_id<s>}</s><s>"</s>)
+    <b>return</b> full_route
+
+
+<i># 9. JSON 保存和加载</i>
+<i># UI 对应：</i>
+<i># - Save 按钮调用 save_data()</i>
+<i># - Load 按钮调用 load_data()</i>
+<i>#</i>
+<i># 作用：</i>
+<i># - 保存 demo 数据</i>
+<i># - 避免上台展示时手动输入太多内容</i>
+<i># - 方便老师检查项目状态</i>
+
+
+<b>def</b> <em>save_data</em>(warehouse, filename):
+
+    <s>"""
+    保存仓库数据到 JSON 文件
+    """</s>
+
+    data = warehouse.to_dict()
+
+    <b>with</b> open(filename, <s>"</s><s>w</s><s>"</s>, encoding=<s>"</s><s>utf-8</s><s>"</s>) <b>as</b> file:
+        json.dump(data, file, indent=<u>4</u>)
+
+    warehouse.add_log(<s>f</s><s>"</s><s>Data saved to file: </s><s>{</s>filename<s>}</s><s>"</s>)
+    <b>return</b> filename
+
+
+<b>def</b> <em>load_data</em>(filename):
+    
+    <s>"""
+    从 JSON 文件加载仓库数据
+    """</s>
+
+    <b>with</b> open(filename, <s>"</s><s>r</s><s>"</s>, encoding=<s>"</s><s>utf-8</s><s>"</s>) <b>as</b> file:
+        data = json.load(file)
+
+    warehouse = Warehouse.from_dict(data)
+    warehouse.add_log(<s>f</s><s>"</s><s>Data loaded from file: </s><s>{</s>filename<s>}</s><s>"</s>)
+    <b>return</b> warehouse
+
+
+<i># 10. 辅助打印函数 Demo Helper Functions</i>
+<i># 这些函数不是核心业务逻辑，只是为了命令行 demo 更清楚</i>
+<i># UI 同学可以不用它们</i>
+
+
+<b>def</b> <em>print_product_table</em>(warehouse):
+
+    <s>"""打印商品表。"""</s>
+
+    print(<s>"</s><s>\n</s><s>--- Product Table ---</s><s>"</s>)
+    <b>for</b> product in warehouse.products.values():
+        print(
+            <s>f</s><s>"</s><s>SKU=</s><s>{</s>product.sku<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>name=</s><s>{</s>product.name<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>stock=</s><s>{</s>product.stock<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>reserved=</s><s>{</s>product.reserved<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>available=</s><s>{</s>product.available_stock<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>location=</s><s>{</s>product.location<s>}</s><s>"</s>
+        )
+
+
+<b>def</b> <em>print_order_table</em>(warehouse):
+    <s>"""打印订单表"""</s>
+    print(<s>"</s><s>\n</s><s>--- Order Table ---</s><s>"</s>)
+    <b>for</b> order in warehouse.orders.values():
+        line_text = <s>"</s><s>, </s><s>"</s>.join(
+            <s>f</s><s>"</s><s>{</s>line.sku<s>}</s><s> x </s><s>{</s>line.quantity<s>}</s><s>"</s>
+            <b>for</b> line in order.lines
+        )
+        print(
+            <s>f</s><s>"</s><s>order_id=</s><s>{</s>order.order_id<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>status=</s><s>{</s>order.status<s>}</s><s>, </s><s>"</s>
+            <s>f</s><s>"</s><s>lines=[</s><s>{</s>line_text<s>}</s><s>]</s><s>"</s>
+        )
+
+
+<b>def</b> <em>create_demo_warehouse</em>():
+
+    <s>"""
+    创建一个默认仓库，供 main()、测试、UI demo 使用
+    """</s>
+
+    grid = [
+        [<s>"</s><s>S</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>],
+        [<s>"</s><s>.</s><s>"</s>, <s>"</s><s>X</s><s>"</s>, <s>"</s><s>X</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>],
+        [<s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>P</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>],
+        [<s>"</s><s>.</s><s>"</s>, <s>"</s><s>X</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>P</s><s>"</s>],
+        [<s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>, <s>"</s><s>.</s><s>"</s>],
+    ]
+
+    <b>return</b> Warehouse(grid)
+
+
+<i># 11. main() 演示入口</i>
+<i># 课程要求 project.py 中必须包含 main()</i>
+<i># 运行 python project.py 时，会执行下面的 demo 流程</i>
+<i>#</i>
+<i># Demo 流程：</i>
+<i># 1. 创建仓库</i>
+<i># 2. 添加商品</i>
+<i># 3. 创建订单</i>
+<i># 4. 锁定库存</i>
+<i># 5. 生成 BFS 路径</i>
+<i># 6. 完成订单</i>
+<i># 7. 演示异常处理</i>
+<i># 8. 保存 JSON</i>
+
+
+<b>def</b> <em>main</em>():
+
+    <s>"""命令行 demo，用于证明 backend 可以独立运行"""</s>
+    
+    print(<s>"</s><s>Mini Warehouse Order Fulfillment Simulator</s><s>"</s>)
+    print(<s>"</s><s>Backend demo started.</s><s>"</s>)
+
+    warehouse = create_demo_warehouse()
+
+    <i># Step 1: 添加商品</i>
+    add_product(warehouse, <s>"</s><s>P001</s><s>"</s>, <s>"</s><s>Keyboard</s><s>"</s>, <u>10</u>, (<u>2</u>, <u>2</u>))
+    add_product(warehouse, <s>"</s><s>P002</s><s>"</s>, <s>"</s><s>Monitor</s><s>"</s>, <u>5</u>, (<u>3</u>, <u>4</u>), fragile=<b>True</b>)
+    print_product_table(warehouse)
+
+    <i># Step 2: 创建订单</i>
+    create_order(warehouse, <s>"</s><s>O001</s><s>"</s>, [(<s>"</s><s>P001</s><s>"</s>, <u>2</u>), (<s>"</s><s>P002</s><s>"</s>, <u>1</u>)])
+    print_order_table(warehouse)
+
+    <i># Step 3: 锁定库存</i>
+    reserve_stock(warehouse, <s>"</s><s>O001</s><s>"</s>)
+    print(<s>"</s><s>\n</s><s>After reserve_stock:</s><s>"</s>)
+    print_product_table(warehouse)
+    print_order_table(warehouse)
+
+    <i># Step 4: 生成 BFS 拣货路径</i>
+    route = generate_pick_route(warehouse, <s>"</s><s>O001</s><s>"</s>)
+    print(<s>"</s><s>\n</s><s>Picking route for O001:</s><s>"</s>)
+    print(route)
+    print(<s>f</s><s>"</s><s>Total steps: </s><s>{</s>len(route) - <u>1</u><s>}</s><s>"</s>)
+
+    <i># Step 5: 完成订单，真正扣库存</i>
+    complete_order(warehouse, <s>"</s><s>O001</s><s>"</s>)
+    print(<s>"</s><s>\n</s><s>After complete_order:</s><s>"</s>)
+    print_product_table(warehouse)
+    print_order_table(warehouse)
+
+    <i># Step 6: 演示异常处理：库存不足</i>
+    <b>try</b>:
+        create_order(warehouse, <s>"</s><s>O002</s><s>"</s>, [(<s>"</s><s>P002</s><s>"</s>, <u>999</u>)])
+        reserve_stock(warehouse, <s>"</s><s>O002</s><s>"</s>)
+    <b>except</b> WarehouseError <b>as</b> error:
+        print(<s>"</s><s>\n</s><s>Exception demo:</s><s>"</s>)
+        print(<s>f</s><s>"</s><s>Handled error: </s><s>{</s>error<s>}</s><s>"</s>)
+
+    <i># Step 7: 保存数据</i>
+    save_data(warehouse, <s>"</s><s>sample_data.json</s><s>"</s>)
+    print(<s>"</s><s>\n</s><s>Data saved to sample_data.json</s><s>"</s>)
+
+    <i># Step 8: 展示日志</i>
+    print(<s>"</s><s>\n</s><s>--- Task Log ---</s><s>"</s>)
+    <b>for</b> log in warehouse.task_log:
+        print(log)
+
+    print(<s>"</s><s>\n</s><s>Backend demo completed successfully.</s><s>"</s>)
+
+
+<b>if</b> __name__ == <s>"</s><s>__main__</s><s>"</s>:
+    main()
+
+
+
+
+
+
+
+
+
+
+</code></pre><pre tabindex="0" aria-label="server.py" hidden><code><s>"""
+server.py -- Web UI bridge for project.py
+==========================================
+Zero dependencies, stdlib only.
+Imports project.py functions ONLY -- never rewrites business logic.
+
+Run: python server.py
+Open: http://localhost:8080
+"""</s>
+
+<b>import</b> json
+<b>import</b> os
+<b>import</b> traceback
+<b>from</b> http.server <b>import</b> HTTPServer, BaseHTTPRequestHandler
+<b>from</b> urllib.parse <b>import</b> urlparse, parse_qs
+
+<i># ---- import backend (NEVER modify project.py) ----</i>
+<b>import</b> project
+
+WAREHOUSE = project.create_demo_warehouse()
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), <s>"</s><s>static</s><s>"</s>)
+
+
+<b>def</b> <em>warehouse_state</em>():
+    <s>"""Serialize warehouse + computed fields for the frontend."""</s>
+    wh = WAREHOUSE
+    products = {}
+    <b>for</b> sku, p in wh.products.items():
+        d = p.to_dict()
+        d[<s>"</s><s>available_stock</s><s>"</s>] = p.available_stock
+        d[<s>"</s><s>is_fragile</s><s>"</s>] = isinstance(p, project.FragileProduct)
+        products[sku] = d
+
+    orders = {}
+    <b>for</b> oid, o in wh.orders.items():
+        d = o.to_dict()
+        d[<s>"</s><s>allowed_transitions</s><s>"</s>] = list(
+            project.ALLOWED_STATUS_TRANSITIONS.get(o.status, set())
+        )
+        orders[oid] = d
+
+    <b>return</b> {
+        <s>"</s><s>grid</s><s>"</s>: wh.grid,
+        <s>"</s><s>products</s><s>"</s>: products,
+        <s>"</s><s>orders</s><s>"</s>: orders,
+        <s>"</s><s>task_log</s><s>"</s>: wh.task_log,
+    }
+
+
+<b>class</b> <em>Handler</em>(BaseHTTPRequestHandler):
+    <b>def</b> <em>log_message</em>(self, fmt, *args):
+        <b>pass</b>  <i># suppress stdout noise; errors still go to the console</i>
+
+    <i># ---- helpers ----</i>
+    <b>def</b> <em>_send_json</em>(self, data, status=<u>200</u>):
+        body = json.dumps(data, ensure_ascii=<b>False</b>).encode(<s>"</s><s>utf-8</s><s>"</s>)
+        self.send_response(status)
+        self.send_header(<s>"</s><s>Content-Type</s><s>"</s>, <s>"</s><s>application/json; charset=utf-8</s><s>"</s>)
+        self.send_header(<s>"</s><s>Access-Control-Allow-Origin</s><s>"</s>, <s>"</s><s>*</s><s>"</s>)
+        self.send_header(<s>"</s><s>Content-Length</s><s>"</s>, str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    <b>def</b> <em>_read_json</em>(self):
+        length = int(self.headers.get(<s>"</s><s>Content-Length</s><s>"</s>, <u>0</u>))
+        <b>if</b> not length:
+            <b>return</b> {}
+        raw = self.rfile.read(length)
+        <b>return</b> json.loads(raw)
+
+    <b>def</b> <em>_parse_path</em>(self):
+        parsed = urlparse(self.path)
+        <b>return</b> parsed.path.rstrip(<s>"</s><s>/</s><s>"</s>), parse_qs(parsed.query)
+
+    <b>def</b> <em>_ok</em>(self, extra=<b>None</b>):
+        state = warehouse_state()
+        <b>if</b> extra:
+            state.update(extra)
+        self._send_json(state)
+
+    <b>def</b> <em>_err</em>(self, exc, status=<u>400</u>):
+        self._send_json({<s>"</s><s>error</s><s>"</s>: str(exc), <s>"</s><s>detail</s><s>"</s>: traceback.format_exc()}, status)
+
+    <i># ---- routing ----</i>
+    <b>def</b> <em>do_GET</em>(self):
+        path, qs = self._parse_path()
+        <b>try</b>:
+            <b>if</b> path == <s>"</s><s>/api/state</s><s>"</s>:
+                self._ok()
+            <b>elif</b> path == <s>"</s><s>/api/product/search</s><s>"</s>:
+                keyword = qs.get(<s>"</s><s>q</s><s>"</s>, [<s>"</s><s>"</s>])[<u>0</u>]
+                results = project.search_product(WAREHOUSE, keyword)
+                self._ok({<s>"</s><s>search_results</s><s>"</s>: [r.to_dict() <b>for</b> r in results]})
+            <b>else</b>:
+                self._serve_static(path)
+        <b>except</b> Exception <b>as</b> e:
+            self._err(e)
+
+    <b>def</b> <em>do_POST</em>(self):
+        <b>global</b> WAREHOUSE
+        path, qs = self._parse_path()
+        <b>try</b>:
+            data = self._read_json()
+
+            <i># ---- product ----</i>
+            <b>if</b> path == <s>"</s><s>/api/product/add</s><s>"</s>:
+                loc = data[<s>"</s><s>location</s><s>"</s>]
+                project.add_product(
+                    WAREHOUSE, data[<s>"</s><s>sku</s><s>"</s>], data[<s>"</s><s>name</s><s>"</s>],
+                    data[<s>"</s><s>stock</s><s>"</s>], (loc[<u>0</u>], loc[<u>1</u>]),
+                    fragile=data.get(<s>"</s><s>fragile</s><s>"</s>, <b>False</b>),
+                )
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Product added: </s><s>{</s>data[<s>'</s><s>sku</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/product/restock</s><s>"</s>:
+                project.restock_product(WAREHOUSE, data[<s>"</s><s>sku</s><s>"</s>], data[<s>"</s><s>quantity</s><s>"</s>])
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Restocked: </s><s>{</s>data[<s>'</s><s>sku</s><s>'</s>]<s>}</s><s> +</s><s>{</s>data[<s>'</s><s>quantity</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <i># ---- order ----</i>
+            <b>elif</b> path == <s>"</s><s>/api/order/create</s><s>"</s>:
+                lines = [(item[<u>0</u>], item[<u>1</u>]) <b>for</b> item in data[<s>"</s><s>lines</s><s>"</s>]]
+                project.create_order(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>], lines)
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Order created: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/order/reserve</s><s>"</s>:
+                project.reserve_stock(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>])
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Stock reserved: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/order/pack</s><s>"</s>:
+                project.pack_order(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>])
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Order packed: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/order/complete</s><s>"</s>:
+                project.complete_order(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>])
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Order shipped: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/order/cancel</s><s>"</s>:
+                project.cancel_order(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>])
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Order cancelled: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/order/return</s><s>"</s>:
+                project.return_order(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>])
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Order returned: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/order/route</s><s>"</s>:
+                route = project.generate_pick_route(WAREHOUSE, data[<s>"</s><s>order_id</s><s>"</s>])
+                self._ok({
+                    <s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Route generated: </s><s>{</s>data[<s>'</s><s>order_id</s><s>'</s>]<s>}</s><s>"</s>,
+                    <s>"</s><s>route</s><s>"</s>: [list(pos) <b>for</b> pos in route],
+                    <s>"</s><s>steps</s><s>"</s>: len(route) - <u>1</u>,
+                })
+
+            <i># ---- persistence ----</i>
+            <b>elif</b> path == <s>"</s><s>/api/save</s><s>"</s>:
+                filename = data.get(<s>"</s><s>filename</s><s>"</s>, <s>"</s><s>warehouse_data.json</s><s>"</s>)
+                project.save_data(WAREHOUSE, filename)
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Saved to </s><s>{</s>filename<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/load</s><s>"</s>:
+                filename = data.get(<s>"</s><s>filename</s><s>"</s>, <s>"</s><s>warehouse_data.json</s><s>"</s>)
+                WAREHOUSE = project.load_data(filename)
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>f</s><s>"</s><s>Loaded from </s><s>{</s>filename<s>}</s><s>"</s>})
+
+            <b>elif</b> path == <s>"</s><s>/api/reset</s><s>"</s>:
+                WAREHOUSE = project.create_demo_warehouse()
+                self._ok({<s>"</s><s>message</s><s>"</s>: <s>"</s><s>Warehouse reset to demo</s><s>"</s>})
+
+            <b>else</b>:
+                self._send_json({<s>"</s><s>error</s><s>"</s>: <s>f</s><s>"</s><s>Unknown endpoint: </s><s>{</s>path<s>}</s><s>"</s>}, <u>404</u>)
+
+        <b>except</b> project.WarehouseError <b>as</b> e:
+            self._err(e, <u>400</u>)
+        <b>except</b> Exception <b>as</b> e:
+            self._err(e, <u>500</u>)
+
+    <b>def</b> <em>do_OPTIONS</em>(self):
+        self.send_response(<u>204</u>)
+        self.send_header(<s>"</s><s>Access-Control-Allow-Origin</s><s>"</s>, <s>"</s><s>*</s><s>"</s>)
+        self.send_header(<s>"</s><s>Access-Control-Allow-Methods</s><s>"</s>, <s>"</s><s>GET, POST, OPTIONS</s><s>"</s>)
+        self.send_header(<s>"</s><s>Access-Control-Allow-Headers</s><s>"</s>, <s>"</s><s>Content-Type</s><s>"</s>)
+        self.end_headers()
+
+    <i># ---- static files ----</i>
+    <b>def</b> <em>_serve_static</em>(self, path):
+        <b>if</b> path == <s>"</s><s>/</s><s>"</s> or path == <s>"</s><s>"</s>:
+            path = <s>"</s><s>/index.html</s><s>"</s>
+        filepath = os.path.join(STATIC_DIR, path.lstrip(<s>"</s><s>/</s><s>"</s>))
+        <b>if</b> not os.path.abspath(filepath).startswith(os.path.abspath(STATIC_DIR)):
+            self.send_response(<u>403</u>)
+            self.end_headers()
+            <b>return</b>
+        <b>if</b> not os.path.isfile(filepath):
+            self.send_response(<u>404</u>)
+            self.end_headers()
+            <b>return</b>
+
+        ext_map = {
+            <s>"</s><s>.html</s><s>"</s>: <s>"</s><s>text/html</s><s>"</s>, <s>"</s><s>.css</s><s>"</s>: <s>"</s><s>text/css</s><s>"</s>, <s>"</s><s>.js</s><s>"</s>: <s>"</s><s>application/javascript</s><s>"</s>,
+            <s>"</s><s>.svg</s><s>"</s>: <s>"</s><s>image/svg+xml</s><s>"</s>, <s>"</s><s>.png</s><s>"</s>: <s>"</s><s>image/png</s><s>"</s>, <s>"</s><s>.ico</s><s>"</s>: <s>"</s><s>image/x-icon</s><s>"</s>,
+        }
+        content_type = ext_map.get(os.path.splitext(filepath)[<u>1</u>], <s>"</s><s>application/octet-stream</s><s>"</s>)
+
+        <b>with</b> open(filepath, <s>"</s><s>rb</s><s>"</s>) <b>as</b> f:
+            body = f.read()
+        self.send_response(<u>200</u>)
+        self.send_header(<s>"</s><s>Content-Type</s><s>"</s>, <s>f</s><s>"</s><s>{</s>content_type<s>}</s><s>; charset=utf-8</s><s>"</s>)
+        self.send_header(<s>"</s><s>Content-Length</s><s>"</s>, str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+<b>def</b> <em>main</em>():
+    os.makedirs(STATIC_DIR, exist_ok=<b>True</b>)
+    server = HTTPServer((<s>"</s><s>0.0.0.0</s><s>"</s>, <u>8080</u>), Handler)
+    print(<s>"</s><s>=</s><s>"</s> * <u>60</u>)
+    print(<s>"</s><s>  Mini Warehouse Order Fulfillment Simulator</s><s>"</s>)
+    print(<s>"</s><s>  Server running at:  http://localhost:8080</s><s>"</s>)
+    print(<s>"</s><s>  Press Ctrl+C to stop</s><s>"</s>)
+    print(<s>"</s><s>=</s><s>"</s> * <u>60</u>)
+    <b>try</b>:
+        server.serve_forever()
+    <b>except</b> KeyboardInterrupt:
+        print(<s>"</s><s>\n</s><s>Server stopped.</s><s>"</s>)
+
+
+<b>if</b> __name__ == <s>"</s><s>__main__</s><s>"</s>:
+    main()
+</code></pre><pre tabindex="0" aria-label="static/index.html" hidden><code><i>&lt;!DOCTYPE html&gt;</i>
+&lt;html lang=<s>"zh-CN"</s>&gt;
+&lt;head&gt;
+&lt;meta charset=<s>"UTF-8"</s>&gt;
+&lt;meta name=<s>"viewport"</s> content=<s>"width=device-width, initial-scale=1.0"</s>&gt;
+&lt;title&gt;迷你仓库订单履行模拟系统&lt;/title&gt;
+&lt;style&gt;
+<i>/* ===== reset &amp; variables ===== */</i>
+*,*::before,*::after{<b>box-sizing</b>:<b>border-box</b>;<b>margin</b>:<u>0</u>;<b>padding</b>:<u>0</u>}
+:root{
+  --bg:<u>#fafafa</u>;--card:<u>#fff</u>;--bd:<u>#eee</u>;--bd2:<u>#f0f0f0</u>;
+  --text:<u>#1a1a1a</u>;--sub:<u>#999</u>;--muted:<u>#bbb</u>;
+  --accent:<u>#000</u>;--accent-h:<u>#333</u>;
+  --ok:<u>#0d7c3e</u>;--warn:<u>#b85c00</u>;--err:<u>#c00</u>;--info:<u>#2563eb</u>;
+  --s:<u>#d4d4d4</u>;--x:<u>#fee2e2</u>;--p:<u>#f4f4f4</u>;
+  --route:<u>#fef3c7</u>;--route-bd:<u>#f59e0b</u>;
+  --radius:<u>6</u><b>px</b>;
+  --font:system-ui,-apple-system,<s>'Segoe UI'</s>,<b>sans-serif</b>;
+  --mono:<s>'SF Mono'</s>,<s>'Cascadia Code'</s>,<s>'Consolas'</s>,<b>monospace</b>;
+}
+body{<b>font-family</b>:<em>var</em>(--font);<b>background</b>:<em>var</em>(--bg);<b>color</b>:<em>var</em>(--text);<b>-webkit-</b>font-smoothing:antialiased}
+
+<i>/* ===== layout ===== */</i>
+#app{<b>display</b>:<b>flex</b>;<b>height</b>:<u>100</u><b>vh</b>}
+#sidebar{<b>width</b>:<u>320</u><b>px</b>;<b>min-width</b>:<u>320</u><b>px</b>;<b>background</b>:<em>var</em>(--card);<b>border-right</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd);<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>overflow-y</b>:<b>auto</b>}
+#main{<b>flex</b>:<u>1</u>;<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>overflow-y</b>:<b>auto</b>}
+
+<i>/* ===== sidebar ===== */</i>
+#sidebar{<b>padding</b>:<u>24</u><b>px</b> <u>20</u><b>px</b>;<b>gap</b>:<u>20</u><b>px</b>}
+.<em>side-title</em>{<b>font-size</b>:<u>1.05</u><b>rem</b>;<b>font-weight</b>:<u>600</u>;<b>letter-spacing</b>:<u>-.02</u><b>em</b>}
+.<em>side-section</em>{<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>gap</b>:<u>8</u><b>px</b>}
+.<em>side-label</em>{<b>font-size</b>:<u>.7</u><b>rem</b>;<b>color</b>:<em>var</em>(--sub);<b>text-transform</b>:<b>uppercase</b>;<b>letter-spacing</b>:<u>.08</u><b>em</b>;<b>margin-bottom</b>:<u>-4</u><b>px</b>}
+.<em>row</em>{<b>display</b>:<b>flex</b>;<b>gap</b>:<u>6</u><b>px</b>;<b>align-items</b>:<b>center</b>}
+input,select{<b>font-family</b>:<em>var</em>(--font);<b>font-size</b>:<u>.78</u><b>rem</b>;<b>padding</b>:<u>7</u><b>px</b> <u>10</u><b>px</b>;<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd);<b>border-radius</b>:<em>var</em>(--radius);<b>background</b>:<em>var</em>(--bg);<b>outline</b>:<b>none</b>;<b>flex</b>:<u>1</u>;<b>transition</b>:<b>border</b> <u>.15</u><b>s</b>}
+input:focus,select:focus{<b>border-color</b>:<em>var</em>(--accent)}
+input[type=checkbox]{<b>flex</b>:<b>none</b>;<b>width</b>:<u>15</u><b>px</b>;<b>height</b>:<u>15</u><b>px</b>;<b>accent-color</b>:<em>var</em>(--accent)}
+input[type=number]{<b>-moz-</b><b>appearance</b>:textfield}
+input[type=number]::-webkit-inner-spin-button{<b>opacity</b>:<u>1</u>}
+
+<i>/* buttons */</i>
+.<em>btn</em>{<b>font-family</b>:<em>var</em>(--font);<b>font-size</b>:<u>.76</u><b>rem</b>;<b>font-weight</b>:<u>500</u>;<b>padding</b>:<u>7</u><b>px</b> <u>14</u><b>px</b>;<b>border-radius</b>:<em>var</em>(--radius);<b>cursor</b>:<b>pointer</b>;<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <b>transparent</b>;<b>transition</b>:<b>all</b> <u>.12</u><b>s</b>;<b>white-space</b>:<b>nowrap</b>;<b>letter-spacing</b>:<u>.01</u><b>em</b>}
+.<em>btn-1</em>{<b>background</b>:<em>var</em>(--accent);<b>color</b>:<u>#fff</u>}
+.<em>btn-1</em>:hover{<b>background</b>:<em>var</em>(--accent-h)}
+.<em>btn-2</em>{<b>background</b>:<b>transparent</b>;<b>color</b>:<em>var</em>(--text);<b>border-color</b>:<em>var</em>(--bd)}
+.<em>btn-2</em>:hover{<b>background</b>:<u>#f5f5f5</u>}
+.<em>btn-ok</em>{<b>background</b>:<b>transparent</b>;<b>color</b>:<em>var</em>(--ok);<b>border-color</b>:<em>var</em>(--bd)}
+.<em>btn-ok</em>:hover{<b>background</b>:<u>#f0fdf4</u>}
+.<em>btn-warn</em>{<b>background</b>:<b>transparent</b>;<b>color</b>:<em>var</em>(--warn);<b>border-color</b>:<em>var</em>(--bd)}
+.<em>btn-warn</em>:hover{<b>background</b>:<u>#fff7ed</u>}
+.<em>btn-err</em>{<b>background</b>:<b>transparent</b>;<b>color</b>:<em>var</em>(--err);<b>border-color</b>:<em>var</em>(--bd)}
+.<em>btn-err</em>:hover{<b>background</b>:<u>#fef2f2</u>}
+.<em>btn-info</em>{<b>background</b>:<b>transparent</b>;<b>color</b>:<em>var</em>(--info);<b>border-color</b>:<em>var</em>(--bd)}
+.<em>btn-info</em>:hover{<b>background</b>:<u>#eff6ff</u>}
+.<em>btn-sm</em>{<b>font-size</b>:<u>.7</u><b>rem</b>;<b>padding</b>:<u>4</u><b>px</b> <u>10</u><b>px</b>}
+.<em>btn</em>:disabled{<b>opacity</b>:<u>.35</u>;<b>cursor</b>:<b>not-allowed</b>}
+.<em>btn-full</em>{<b>width</b>:<u>100</u><b>%</b>}
+
+<i>/* badges */</i>
+.<em>badge</em>{<b>display</b>:<b>inline-block</b>;<b>padding</b>:<u>1</u><b>px</b> <u>10</u><b>px</b>;<b>border-radius</b>:<u>20</u><b>px</b>;<b>font-size</b>:<u>.68</u><b>rem</b>;<b>font-weight</b>:<u>600</u>;<b>letter-spacing</b>:<u>.04</u><b>em</b>}
+.<em>b-CREATED</em>{<b>background</b>:<u>#f3f4f6</u>;<b>color</b>:<u>#6b7280</u>}
+.<em>b-RESERVED</em>{<b>background</b>:<u>#dbeafe</u>;<b>color</b>:<u>#1d4ed8</u>}
+.<em>b-PACKED</em>{<b>background</b>:<u>#fef3c7</u>;<b>color</b>:<u>#92400e</u>}
+.<em>b-SHIPPED</em>{<b>background</b>:<u>#d1fae5</u>;<b>color</b>:<u>#065f46</u>}
+.<em>b-CANCELLED</em>{<b>background</b>:<u>#fee2e2</u>;<b>color</b>:<u>#991b1b</u>}
+.<em>b-RETURNED</em>{<b>background</b>:<u>#ede9fe</u>;<b>color</b>:<u>#6d28d9</u>}
+
+<i>/* ===== main area ===== */</i>
+#toolbar{<b>display</b>:<b>flex</b>;<b>align-items</b>:<b>center</b>;<b>justify-content</b>:<b>space-between</b>;<b>padding</b>:<u>16</u><b>px</b> <u>28</u><b>px</b>;<b>border-bottom</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd);<b>background</b>:<em>var</em>(--card)}
+#toolbar h1{<b>font-size</b>:<u>1.15</u><b>rem</b>;<b>font-weight</b>:<u>600</u>;<b>letter-spacing</b>:<u>-.02</u><b>em</b>}
+
+<i>/* grid */</i>
+#grid-zone{<b>padding</b>:<u>24</u><b>px</b> <u>28</u><b>px</b> <u>12</u><b>px</b>;<b>display</b>:<b>flex</b>;<b>gap</b>:<u>24</u><b>px</b>;<b>align-items</b>:<b>flex-start</b>}
+#warehouse-grid{<b>display</b>:<b>grid</b>;<b>gap</b>:<u>4</u><b>px</b>}
+.<em>cell</em>{<b>width</b>:<u>64</u><b>px</b>;<b>height</b>:<u>64</u><b>px</b>;<b>border-radius</b>:<em>var</em>(--radius);<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>align-items</b>:<b>center</b>;<b>justify-content</b>:<b>center</b>;<b>font-weight</b>:<u>600</u>;<b>font-size</b>:<u>.82</u><b>rem</b>;<b>cursor</b>:<b>pointer</b>;<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd2);<b>background</b>:<em>var</em>(--card);<b>transition</b>:<b>all</b> <u>.15</u><b>s</b>}
+.<em>cell</em>:hover{<b>border-color</b>:<em>var</em>(--accent)}
+.<em>cell-S</em>{<b>background</b>:<u>#f5f5f5</u>;<b>border-color</b>:<u>#d4d4d4</u>}
+.<em>cell-X</em>{<b>background</b>:<em>var</em>(--x);<b>border-color</b>:<u>#fecaca</u>}
+.<em>cell-P</em>{<b>background</b>:<em>var</em>(--p);<b>border-color</b>:<u>#d4d4d4</u>}
+.<em>cell</em> .<em>ci</em>{<b>font-size</b>:<u>1.1</u><b>rem</b>;<b>line-height</b>:<u>1</u>}
+.<em>cell</em> .<em>cl</em>{<b>font-size</b>:<u>.6</u><b>rem</b>;<b>color</b>:<em>var</em>(--sub);<b>margin-top</b>:<u>1</u><b>px</b>}
+
+<i>/* route highlights */</i>
+.<em>cell-r0</em>{<b>background</b>:<u>#dcfce7</u>;<b>border-color</b>:<u>#22c55e</u>;<b>border-width</b>:<u>2</u><b>px</b>}
+.<em>cell-re</em>{<b>background</b>:<u>#dbeafe</u>;<b>border-color</b>:<u>#3b82f6</u>;<b>border-width</b>:<u>2</u><b>px</b>}
+.<em>cell-rm</em>{<b>background</b>:<em>var</em>(--route);<b>border-color</b>:<em>var</em>(--route-bd);<b>border-width</b>:<u>2</u><b>px</b>}
+
+#legend{<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>gap</b>:<u>7</u><b>px</b>;<b>font-size</b>:<u>.72</u><b>rem</b>;<b>color</b>:<em>var</em>(--sub)}
+#legend span{<b>display</b>:<b>flex</b>;<b>align-items</b>:<b>center</b>;<b>gap</b>:<u>8</u><b>px</b>}
+#legend i{<b>display</b>:<b>inline-block</b>;<b>width</b>:<u>16</u><b>px</b>;<b>height</b>:<u>16</u><b>px</b>;<b>border-radius</b>:<u>3</u><b>px</b>;<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd)}
+
+#route-bar{<b>margin</b>:<u>0</u> <u>28</u><b>px</b> <u>12</u><b>px</b>;<b>padding</b>:<u>10</u><b>px</b> <u>16</u><b>px</b>;<b>background</b>:<u>#fffbeb</u>;<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <u>#fde68a</u>;<b>border-radius</b>:<em>var</em>(--radius);<b>font-size</b>:<u>.78</u><b>rem</b>;<b>display</b>:<b>none</b>;<b>align-items</b>:<b>center</b>;<b>gap</b>:<u>12</u><b>px</b>}
+#route-bar.<em>on</em>{<b>display</b>:<b>flex</b>}
+#route-bar code{<b>font-family</b>:<em>var</em>(--mono);<b>font-size</b>:<u>.72</u><b>rem</b>;<b>background</b>:<u>#fff</u>;<b>padding</b>:<u>2</u><b>px</b> <u>6</u><b>px</b>;<b>border-radius</b>:<u>4</u><b>px</b>}
+
+<i>/* tables */</i>
+#tables{<b>padding</b>:<u>0</u> <u>28</u><b>px</b> <u>20</u><b>px</b>;<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>gap</b>:<u>14</u><b>px</b>;<b>flex</b>:<u>1</u>}
+.<em>card</em>{<b>background</b>:<em>var</em>(--card);<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd);<b>border-radius</b>:<em>var</em>(--radius);<b>overflow</b>:<b>hidden</b>}
+.<em>card-h</em>{<b>display</b>:<b>flex</b>;<b>align-items</b>:<b>center</b>;<b>justify-content</b>:<b>space-between</b>;<b>padding</b>:<u>10</u><b>px</b> <u>16</u><b>px</b>;<b>font-size</b>:<u>.82</u><b>rem</b>;<b>font-weight</b>:<u>600</u>;<b>border-bottom</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd2)}
+.<em>card-h</em> span:last-child{<b>font-weight</b>:<u>400</u>;<b>font-size</b>:<u>.72</u><b>rem</b>;<b>color</b>:<em>var</em>(--sub)}
+table{<b>width</b>:<u>100</u><b>%</b>;<b>border-collapse</b>:<b>collapse</b>;<b>font-size</b>:<u>.76</u><b>rem</b>}
+th{<b>text-align</b>:<b>left</b>;<b>padding</b>:<u>7</u><b>px</b> <u>16</u><b>px</b>;<b>background</b>:<u>#fafafa</u>;<b>color</b>:<em>var</em>(--sub);<b>font-weight</b>:<u>500</u>;<b>font-size</b>:<u>.68</u><b>rem</b>;<b>letter-spacing</b>:<u>.05</u><b>em</b>}
+td{<b>padding</b>:<u>8</u><b>px</b> <u>16</u><b>px</b>;<b>border-top</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd2)}
+tr:hover td{<b>background</b>:<u>#fafafa</u>}
+.<em>empty</em>{<b>text-align</b>:<b>center</b>;<b>color</b>:<em>var</em>(--muted);<b>padding</b>:<u>20</u><b>px</b>;<b>font-size</b>:<u>.78</u><b>rem</b>}
+
+<i>/* status machine */</i>
+#sm{<b>display</b>:<b>flex</b>;<b>flex-wrap</b>:<b>wrap</b>;<b>align-items</b>:<b>center</b>;<b>gap</b>:<u>8</u><b>px</b>;<b>padding</b>:<u>10</u><b>px</b> <u>16</u><b>px</b>;<b>font-size</b>:<u>.75</u><b>rem</b>}
+.<em>sm-node</em>{<b>padding</b>:<u>5</u><b>px</b> <u>12</u><b>px</b>;<b>border-radius</b>:<u>20</u><b>px</b>;<b>font-weight</b>:<u>600</u>;<b>font-size</b>:<u>.7</u><b>rem</b>;<b>background</b>:<u>#f5f5f5</u>}
+.<em>sm-arrow</em>{<b>color</b>:<em>var</em>(--muted)}
+#sm-legend{<b>font-size</b>:<u>.68</u><b>rem</b>;<b>color</b>:<em>var</em>(--sub);<b>padding</b>:<u>0</u> <u>16</u><b>px</b> <u>10</u><b>px</b>}
+
+<i>/* toast */</i>
+#toasts{<b>position</b>:<b>fixed</b>;<b>bottom</b>:<u>20</u><b>px</b>;<b>right</b>:<u>20</u><b>px</b>;<b>z-index</b>:<u>999</u>;<b>display</b>:<b>flex</b>;<b>flex-direction</b>:<b>column</b>;<b>gap</b>:<u>6</u><b>px</b>}
+.<em>toast</em>{<b>padding</b>:<u>10</u><b>px</b> <u>18</u><b>px</b>;<b>border-radius</b>:<em>var</em>(--radius);<b>font-size</b>:<u>.78</u><b>rem</b>;<b>font-weight</b>:<u>500</u>;<b>background</b>:<em>var</em>(--card);<b>border</b>:<u>1</u><b>px</b> <b>solid</b> <em>var</em>(--bd);<b>box-shadow</b>:<u>0</u> <u>2</u><b>px</b> <u>8</u><b>px</b> rgba(<u>0</u>,<u>0</u>,<u>0</u>,<u>.06</u>);<b>animation</b>:in <u>.2</u><b>s</b> <b>ease</b>;<b>max-width</b>:<u>360</u><b>px</b>}
+.<em>toast-e</em>{<b>border-color</b>:<u>#fecaca</u>;<b>color</b>:<em>var</em>(--err)}
+.<em>toast-s</em>{<b>border-color</b>:<u>#bbf7d0</u>;<b>color</b>:<em>var</em>(--ok)}
+@<b>keyframes</b> in{from{<b>opacity</b>:<u>0</u>;<b>transform</b>:translateY(<u>8</u><b>px</b>)}to{<b>opacity</b>:<u>1</u>;<b>transform</b>:translateY(<u>0</u>)}}
+
+<i>/* ===== responsive for projector ===== */</i>
+@<b>media</b>(min-width:1400px){.<em>cell</em>{<b>width</b>:<u>74</u><b>px</b>;<b>height</b>:<u>74</u><b>px</b>}#sidebar{<b>width</b>:<u>340</u><b>px</b>;<b>min-width</b>:<u>340</u><b>px</b>}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=<s>"app"</s>&gt;
+
+<i>&lt;!-- ===== SIDEBAR ===== --&gt;</i>
+&lt;div id=<s>"sidebar"</s>&gt;
+  &lt;div class=<s>"side-title"</s>&gt;操作面板&lt;/div&gt;
+
+  <i>&lt;!-- 添加商品 --&gt;</i>
+  &lt;div class=<s>"side-section"</s>&gt;
+    &lt;div class=<s>"side-label"</s>&gt;添加商品&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;input id=<s>"as"</s> placeholder=<s>"商品编号 (SKU)"</s>&gt;&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;input id=<s>"an"</s> placeholder=<s>"商品名称"</s>&gt;&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;input id=<s>"ak"</s> type=<s>"number"</s> value=<s>"10"</s> min=<s>"1"</s> placeholder=<s>"库存数量"</s>&gt;&lt;input id=<s>"ar"</s> type=<s>"number"</s> value=<s>"0"</s> min=<s>"0"</s> max=<s>"4"</s> placeholder=<s>"行"</s> style=<s>"width:56px;flex:none"</s>&gt;&lt;input id=<s>"ac"</s> type=<s>"number"</s> value=<s>"0"</s> min=<s>"0"</s> max=<s>"4"</s> placeholder=<s>"列"</s> style=<s>"width:56px;flex:none"</s>&gt;&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;label style=<s>"font-size:.75rem;color:var(--sub);display:flex;align-items:center;gap:4px"</s>&gt;&lt;input id=<s>"af"</s> type=<s>"checkbox"</s>&gt; 易碎品&lt;/label&gt;&lt;/div&gt;
+    &lt;button class=<s>"btn btn-1 btn-full"</s> onclick=<s>"addProduct()"</s>&gt;添加商品&lt;/button&gt;
+  &lt;/div&gt;
+
+  <i>&lt;!-- 搜索 &amp; 补货 --&gt;</i>
+  &lt;div class=<s>"side-section"</s>&gt;
+    &lt;div class=<s>"side-label"</s>&gt;搜索 / 补货&lt;/div&gt;
+    &lt;input id=<s>"sq"</s> placeholder=<s>"输入编号或名称搜索..."</s> oninput=<s>"searchProduct()"</s>&gt;
+    &lt;div id=<s>"sr"</s> style=<s>"font-size:.72rem;color:var(--sub)"</s>&gt;&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;input id=<s>"rs"</s> placeholder=<s>"商品编号"</s> style=<s>"flex:2"</s>&gt;&lt;input id=<s>"rq"</s> type=<s>"number"</s> value=<s>"5"</s> min=<s>"1"</s> style=<s>"flex:1"</s>&gt;&lt;button class=<s>"btn btn-ok btn-sm"</s> onclick=<s>"restockProduct()"</s>&gt;补货&lt;/button&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  <i>&lt;!-- 创建订单 --&gt;</i>
+  &lt;div class=<s>"side-section"</s>&gt;
+    &lt;div class=<s>"side-label"</s>&gt;创建订单&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;input id=<s>"oi"</s> placeholder=<s>"订单号"</s>&gt;&lt;/div&gt;
+    &lt;div id=<s>"ol"</s>&gt;&lt;div class=<s>"row"</s> style=<s>"margin-bottom:4px"</s>&gt;&lt;input placeholder=<s>"SKU"</s> class=<s>"ls"</s>&gt;&lt;input type=<s>"number"</s> value=<s>"1"</s> min=<s>"1"</s> class=<s>"lq"</s> style=<s>"width:60px;flex:none"</s>&gt;&lt;button class=<s>"btn btn-err btn-sm"</s> onclick=<s>"rmLine(this)"</s>&gt;×&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;button class=<s>"btn btn-2 btn-sm"</s> onclick=<s>"addLine()"</s>&gt;+ 添加行&lt;/button&gt;&lt;button class=<s>"btn btn-1"</s> onclick=<s>"createOrder()"</s> style=<s>"flex:1"</s>&gt;创建订单&lt;/button&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  <i>&lt;!-- 订单操作 --&gt;</i>
+  &lt;div class=<s>"side-section"</s>&gt;
+    &lt;div class=<s>"side-label"</s>&gt;订单操作&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;select id=<s>"ao"</s> onchange=<s>"onOrderSelect()"</s>&gt;&lt;option value=<s>""</s>&gt;— 选择订单 —&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+    &lt;div id=<s>"ast"</s> style=<s>"font-size:.75rem;color:var(--sub)"</s>&gt;&lt;/div&gt;
+    &lt;div id=<s>"abtns"</s> style=<s>"display:flex;flex-wrap:wrap;gap:4px"</s>&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  <i>&lt;!-- 持久化 --&gt;</i>
+  &lt;div class=<s>"side-section"</s>&gt;
+    &lt;div class=<s>"side-label"</s>&gt;数据管理&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;input id=<s>"fn"</s> value=<s>"warehouse_data.json"</s>&gt;&lt;/div&gt;
+    &lt;div class=<s>"row"</s>&gt;&lt;button class=<s>"btn btn-2"</s> onclick=<s>"saveData()"</s> style=<s>"flex:1"</s>&gt;保存&lt;/button&gt;&lt;button class=<s>"btn btn-2"</s> onclick=<s>"loadData()"</s> style=<s>"flex:1"</s>&gt;加载&lt;/button&gt;&lt;button class=<s>"btn btn-warn btn-sm"</s> onclick=<s>"resetWH()"</s>&gt;重置&lt;/button&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  <i>&lt;!-- 操作日志 --&gt;</i>
+  &lt;div class=<s>"side-section"</s> style=<s>"flex:1;min-height:0"</s>&gt;
+    &lt;div class=<s>"side-label"</s>&gt;操作日志&lt;/div&gt;
+    &lt;div id=<s>"log"</s> style=<s>"flex:1;overflow-y:auto;font-family:var(--mono);font-size:.68rem;line-height:1.7;color:var(--sub);max-height:160px"</s>&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+<i>&lt;!-- ===== MAIN ===== --&gt;</i>
+&lt;div id=<s>"main"</s>&gt;
+  &lt;div id=<s>"toolbar"</s>&gt;
+    &lt;h1&gt;迷你仓库订单履行模拟系统&lt;/h1&gt;
+    &lt;button class=<s>"btn btn-2 btn-sm"</s> onclick=<s>"fetchState()"</s>&gt;刷新&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;div id=<s>"grid-zone"</s>&gt;
+    &lt;div id=<s>"grid-container"</s>&gt;&lt;/div&gt;
+    &lt;div id=<s>"legend"</s>&gt;
+      &lt;span&gt;&lt;i style=<s>"background:#f5f5f5;border-color:#d4d4d4"</s>&gt;&lt;/i&gt; S = 起点&lt;/span&gt;
+      &lt;span&gt;&lt;i style=<s>"background:#fff;border-color:#eee"</s>&gt;&lt;/i&gt; . = 通道&lt;/span&gt;
+      &lt;span&gt;&lt;i style=<s>"background:#fee2e2;border-color:#fecaca"</s>&gt;&lt;/i&gt; X = 障碍&lt;/span&gt;
+      &lt;span&gt;&lt;i style=<s>"background:#f4f4f4;border-color:#d4d4d4"</s>&gt;&lt;/i&gt; P = 货架&lt;/span&gt;
+      &lt;span&gt;&lt;i style=<s>"background:#fef3c7;border-color:#f59e0b"</s>&gt;&lt;/i&gt; 路线&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div id=<s>"route-bar"</s>&gt;&lt;span id=<s>"rt"</s>&gt;&lt;/span&gt;&lt;button class=<s>"btn btn-2 btn-sm"</s> onclick=<s>"clearRoute()"</s>&gt;清除路线&lt;/button&gt;&lt;/div&gt;
+
+  &lt;div id=<s>"tables"</s>&gt;
+    &lt;div class=<s>"card"</s>&gt;
+      &lt;div class=<s>"card-h"</s>&gt;&lt;span&gt;商品列表&lt;/span&gt;&lt;span id=<s>"pc"</s>&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div style=<s>"overflow-x:auto"</s>&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;编号&lt;/th&gt;&lt;th&gt;名称&lt;/th&gt;&lt;th&gt;库存&lt;/th&gt;&lt;th&gt;已锁定&lt;/th&gt;&lt;th&gt;可售量&lt;/th&gt;&lt;th&gt;易碎&lt;/th&gt;&lt;th&gt;位置&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=<s>"pbody"</s>&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=<s>"card"</s>&gt;
+      &lt;div class=<s>"card-h"</s>&gt;&lt;span&gt;订单列表&lt;/span&gt;&lt;span id=<s>"oc"</s>&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div style=<s>"overflow-x:auto"</s>&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;订单号&lt;/th&gt;&lt;th&gt;状态&lt;/th&gt;&lt;th&gt;商品明细&lt;/th&gt;&lt;th&gt;可执行操作&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=<s>"obody"</s>&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=<s>"card"</s>&gt;
+      &lt;div class=<s>"card-h"</s>&gt;&lt;span&gt;状态流转&lt;/span&gt;&lt;/div&gt;
+      &lt;div id=<s>"sm"</s>&gt;&lt;/div&gt;
+      &lt;div id=<s>"sm-legend"</s>&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;/div&gt;
+&lt;div id=<s>"toasts"</s>&gt;&lt;/div&gt;
+
+&lt;script&gt;
+<i>// ===== API =====</i>
+<b>let</b> state=<b>null</b>,route=<b>null</b>;
+<b>async</b> <b>function</b> api(method,path,body){
+  <b>const</b> opts={method,headers:{<s>'Content-Type'</s>:<s>'application/json'</s>}};
+  <b>if</b>(body)opts.body=JSON.stringify(body);
+  <b>const</b> res=<b>await</b> fetch(path,opts),data=<b>await</b> res.json();
+  <b>if</b>(!res.ok)<b>throw</b> new Error(data.error||<s>'Unknown error'</s>);
+  <b>return</b> data;
+}
+<b>async</b> <b>function</b> fetchState(){
+  <b>try</b>{state=<b>await</b> api(<s>'GET'</s>,<s>'/api/state'</s>);renderAll()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}
+}
+
+<i>// ===== render all =====</i>
+<b>function</b> renderAll(){
+  renderGrid();renderProducts();renderOrders();renderSM();renderLog();renderOrdersSelect();onOrderSelect();
+}
+
+<i>// ===== grid =====</i>
+<b>function</b> renderGrid(){
+  <b>const</b> g=state.grid,rs=g.length,cs=g[<u>0</u>].length;
+  <b>const</b> rm=new Map();<b>if</b>(route)route.forEach((p,i)=&gt;rm.set(p[<u>0</u>]+<s>','</s>+p[<u>1</u>],i));
+  <b>const</b> pm={};Object.values(state.products).forEach(p=&gt;pm[p.location[<u>0</u>]+<s>','</s>+p.location[<u>1</u>]]=p.sku);
+
+  <b>let</b> h=<s>`</s><s>&lt;div id="warehouse-grid" style="grid-template-columns:repeat(</s><s>${</s>cs<s>}</s><s>,1fr)"&gt;</s><s>`</s>;
+  <b>for</b>(<b>let</b> r=<u>0</u>;r&lt;rs;r++)<b>for</b>(<b>let</b> c=<u>0</u>;c&lt;cs;c++){
+    <b>const</b> cell=g[r][c],k=r+<s>','</s>+c,sku=pm[k],ri=rm.get(k);
+    <b>let</b> cls=<s>'cell '</s>,icon=<s>''</s>,label=<s>''</s>;
+    <b>if</b>(ri!==<b>undefined</b>&amp;&amp;ri===<u>0</u>){cls+=<s>'cell-r0'</s>;icon=<s>'S'</s>;label=<s>'起点'</s>}
+    <b>else</b> <b>if</b>(ri!==<b>undefined</b>&amp;&amp;ri===route.length-<u>1</u>){cls+=<s>'cell-re'</s>;icon=sku||<s>'P'</s>;label=<s>'目标'</s>}
+    <b>else</b> <b>if</b>(ri!==<b>undefined</b>){cls+=<s>'cell-rm'</s>;icon=ri}
+    <b>else</b> <b>if</b>(cell===<s>'S'</s>){cls+=<s>'cell-S'</s>;icon=<s>'S'</s>;label=<s>'起点'</s>}
+    <b>else</b> <b>if</b>(cell===<s>'X'</s>){cls+=<s>'cell-X'</s>;icon=<s>'X'</s>}
+    <b>else</b> <b>if</b>(cell===<s>'P'</s>||sku){cls+=<s>'cell-P'</s>;icon=sku||<s>'P'</s>;label=sku||<s>''</s>}
+    <b>else</b>{icon=<s>'.'</s>;label=<s>''</s>}
+    h+=<s>`</s><s>&lt;div class="</s><s>${</s>cls<s>}</s><s>" onclick="sel(</s><s>${</s>r<s>}</s><s>,</s><s>${</s>c<s>}</s><s>)" title="点击设置坐标 (</s><s>${</s>r<s>}</s><s>,</s><s>${</s>c<s>}</s><s>)"&gt;&lt;span class="ci"&gt;</s><s>${</s>icon<s>}</s><s>&lt;/span&gt;</s><s>${</s>label?<s>`</s><s>&lt;span class="cl"&gt;</s><s>${</s>label<s>}</s><s>&lt;/span&gt;</s><s>`</s>:<s>''</s><s>}</s><s>&lt;/div&gt;</s><s>`</s>;
+  }
+  document.getElementById(<s>'grid-container'</s>).innerHTML=h+<s>'&lt;/div&gt;'</s>;
+}
+
+<i>// ===== products =====</i>
+<b>function</b> renderProducts(){
+  <b>const</b> ps=state.products,tb=document.getElementById(<s>'pbody'</s>);
+  <b>const</b> keys=Object.keys(ps);document.getElementById(<s>'pc'</s>).textContent=<s>`</s><s>(</s><s>${</s>keys.length<s>}</s><s>)</s><s>`</s>;
+  <b>if</b>(!keys.length){tb.innerHTML=<s>'&lt;tr&gt;&lt;td colspan="7" class="empty"&gt;暂无商品&lt;/td&gt;&lt;/tr&gt;'</s>;<b>return</b>}
+  <b>let</b> h=<s>''</s>;
+  <b>for</b>(<b>const</b>[sku,p]<b>of</b> Object.entries(ps))h+=<s>`</s><s>&lt;tr&gt;&lt;td&gt;&lt;strong&gt;</s><s>${</s>esc(sku)<s>}</s><s>&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;</s><s>${</s>esc(p.name)<s>}</s><s>${</s>p.is_fragile?<s>'&lt;span style="color:var(--err);margin-left:4px"&gt;易碎&lt;/span&gt;'</s>:<s>''</s><s>}</s><s>&lt;/td&gt;&lt;td&gt;</s><s>${</s>p.stock<s>}</s><s>&lt;/td&gt;&lt;td&gt;</s><s>${</s>p.reserved<s>}</s><s>&lt;/td&gt;&lt;td&gt;</s><s>${</s>p.available_stock<s>}</s><s>&lt;/td&gt;&lt;td&gt;</s><s>${</s>p.is_fragile?<s>'是'</s>:<s>'—'</s><s>}</s><s>&lt;/td&gt;&lt;td&gt;(</s><s>${</s>p.location[<u>0</u>]<s>}</s><s>,</s><s>${</s>p.location[<u>1</u>]<s>}</s><s>)&lt;/td&gt;&lt;/tr&gt;</s><s>`</s>;
+  tb.innerHTML=h;
+}
+
+<i>// ===== orders =====</i>
+<b>function</b> renderOrders(){
+  <b>const</b> os=state.orders,tb=document.getElementById(<s>'obody'</s>);
+  <b>const</b> keys=Object.keys(os);document.getElementById(<s>'oc'</s>).textContent=<s>`</s><s>(</s><s>${</s>keys.length<s>}</s><s>)</s><s>`</s>;
+  <b>if</b>(!keys.length){tb.innerHTML=<s>'&lt;tr&gt;&lt;td colspan="4" class="empty"&gt;暂无订单&lt;/td&gt;&lt;/tr&gt;'</s>;<b>return</b>}
+  <b>let</b> h=<s>''</s>;
+  <b>for</b>(<b>const</b>[oid,o]<b>of</b> Object.entries(os)){
+    <b>const</b> lines=o.lines.map(l=&gt;<s>`</s><s>${</s>l.sku<s>}</s><s> ×</s><s>${</s>l.quantity<s>}</s><s>`</s>).join(<s>'，'</s>);
+    <b>const</b> tr=(o.allowed_transitions||[]).map(t=&gt;<s>`</s><s>&lt;span class="badge b-</s><s>${</s>t<s>}</s><s>"&gt;</s><s>${</s>statusLabel(t)<s>}</s><s>&lt;/span&gt;</s><s>`</s>).join(<s>' '</s>)||<s>'&lt;span style="color:var(--muted)"&gt;终态&lt;/span&gt;'</s>;
+    h+=<s>`</s><s>&lt;tr&gt;&lt;td&gt;&lt;strong&gt;</s><s>${</s>esc(oid)<s>}</s><s>&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;&lt;span class="badge b-</s><s>${</s>o.status<s>}</s><s>"&gt;</s><s>${</s>statusLabel(o.status)<s>}</s><s>&lt;/span&gt;&lt;/td&gt;&lt;td&gt;</s><s>${</s>esc(lines)<s>}</s><s>&lt;/td&gt;&lt;td&gt;</s><s>${</s>tr<s>}</s><s>&lt;/td&gt;&lt;/tr&gt;</s><s>`</s>;
+  }
+  tb.innerHTML=h;
+}
+
+<i>// ===== status machine =====</i>
+<b>function</b> renderSM(){
+  <b>const</b> nodes=[<s>'CREATED'</s>,<s>'RESERVED'</s>,<s>'PACKED'</s>,<s>'SHIPPED'</s>,<s>'CANCELLED'</s>,<s>'RETURNED'</s>];
+  document.getElementById(<s>'sm'</s>).innerHTML=nodes.map(n=&gt;<s>`</s><s>&lt;span class="sm-node"&gt;&lt;span class="badge b-</s><s>${</s>n<s>}</s><s>"&gt;</s><s>${</s>statusLabel(n)<s>}</s><s>&lt;/span&gt;&lt;/span&gt;</s><s>`</s>).join(<s>''</s>);
+  <b>const</b> pairs=[[<s>'CREATED'</s>,<s>'RESERVED'</s>],[<s>'CREATED'</s>,<s>'CANCELLED'</s>],[<s>'RESERVED'</s>,<s>'PACKED'</s>],[<s>'RESERVED'</s>,<s>'SHIPPED'</s>],[<s>'RESERVED'</s>,<s>'CANCELLED'</s>],[<s>'PACKED'</s>,<s>'SHIPPED'</s>],[<s>'PACKED'</s>,<s>'CANCELLED'</s>],[<s>'SHIPPED'</s>,<s>'RETURNED'</s>]];
+  document.getElementById(<s>'sm-legend'</s>).innerHTML=pairs.map(p=&gt;<s>`</s><s>${</s>statusLabel(p[<u>0</u>])<s>}</s><s> → </s><s>${</s>statusLabel(p[<u>1</u>])<s>}</s><s>`</s>).join(<s>' &amp;nbsp;·&amp;nbsp; '</s>);
+}
+
+<i>// ===== log =====</i>
+<b>function</b> renderLog(){
+  <b>const</b> log=state.task_log||[],div=document.getElementById(<s>'log'</s>);
+  <b>if</b>(!log.length){div.innerHTML=<s>'&lt;div style="color:var(--muted)"&gt;暂无操作记录&lt;/div&gt;'</s>;<b>return</b>}
+  <b>const</b> items=log.slice(-<u>30</u>);
+  div.innerHTML=items.map((l,i)=&gt;<s>`</s><s>&lt;div&gt;[</s><s>${</s>log.length-items.length+i+<u>1</u><s>}</s><s>] </s><s>${</s>esc(l)<s>}</s><s>&lt;/div&gt;</s><s>`</s>).join(<s>''</s>);
+  div.scrollTop=div.scrollHeight;
+}
+
+<i>// ===== order select =====</i>
+<b>function</b> renderOrdersSelect(){
+  <b>const</b> sel=document.getElementById(<s>'ao'</s>),cv=sel.value;
+  sel.innerHTML=<s>'&lt;option value=""&gt;— 选择订单 —&lt;/option&gt;'</s>;
+  <b>for</b>(<b>const</b> oid <b>of</b> Object.keys(state.orders||{}))sel.innerHTML+=<s>`</s><s>&lt;option value="</s><s>${</s>esc(oid)<s>}</s><s>"&gt;</s><s>${</s>esc(oid)<s>}</s><s>&lt;/option&gt;</s><s>`</s>;
+  <b>if</b>(Array.<b>from</b>(sel.options).some(o=&gt;o.value===cv))sel.value=cv;
+}
+<b>function</b> onOrderSelect(){
+  <b>const</b> oid=document.getElementById(<s>'ao'</s>).value,sd=document.getElementById(<s>'ast'</s>),bd=document.getElementById(<s>'abtns'</s>);
+  <b>if</b>(!oid||!state.orders[oid]){sd.textContent=<s>''</s>;bd.innerHTML=<s>''</s>;<b>return</b>}
+  <b>const</b> o=state.orders[oid];
+  sd.innerHTML=<s>`</s><s>当前状态：&lt;span class="badge b-</s><s>${</s>o.status<s>}</s><s>"&gt;</s><s>${</s>statusLabel(o.status)<s>}</s><s>&lt;/span&gt;</s><s>`</s>;
+
+  <b>const</b> acts={RESERVED:[<s>'reserveOrder'</s>,<s>'锁定库存'</s>,<s>'btn-info'</s>],
+    PACKED:[<s>'packOrder'</s>,<s>'打包'</s>,<s>'btn-warn'</s>],
+    SHIPPED:[<s>'completeOrder'</s>,<s>'发货'</s>,<s>'btn-ok'</s>],
+    CANCELLED:[<s>'cancelOrder'</s>,<s>'取消订单'</s>,<s>'btn-err'</s>],
+    RETURNED:[<s>'returnOrder'</s>,<s>'退货'</s>,<s>'btn-2'</s>]};
+  <b>let</b> btns=<s>''</s>;
+  <b>for</b>(<b>const</b> t <b>of</b>(o.allowed_transitions||[])){
+    <b>const</b> a=acts[t];<b>if</b>(a)btns+=<s>`</s><s>&lt;button class="btn </s><s>${</s>a[<u>2</u>]<s>}</s><s> btn-sm" onclick="</s><s>${</s>a[<u>0</u>]<s>}</s><s>('</s><s>${</s>esc(oid)<s>}</s><s>')"&gt;</s><s>${</s>a[<u>1</u>]<s>}</s><s>&lt;/button&gt;</s><s>`</s>;
+  }
+  <b>if</b>([<s>'RESERVED'</s>,<s>'PACKED'</s>].includes(o.status))btns+=<s>`</s><s>&lt;button class="btn btn-1 btn-sm" onclick="genRoute('</s><s>${</s>esc(oid)<s>}</s><s>')"&gt;生成拣货路线&lt;/button&gt;</s><s>`</s>;
+  bd.innerHTML=btns||<s>'&lt;span style="font-size:.75rem;color:var(--muted)"&gt;终态，无可执行操作&lt;/span&gt;'</s>;
+}
+
+<i>// ===== actions =====</i>
+<b>async</b> <b>function</b> addProduct(){
+  <b>const</b> sku=document.getElementById(<s>'as'</s>).value.trim(),name=document.getElementById(<s>'an'</s>).value.trim();
+  <b>if</b>(!sku||!name){toast(<s>'请填写编号和名称'</s>,<s>'e'</s>);<b>return</b>}
+  <b>try</b>{
+    <b>await</b> api(<s>'POST'</s>,<s>'/api/product/add'</s>,{sku,name,stock:+document.getElementById(<s>'ak'</s>).value,location:[+document.getElementById(<s>'ar'</s>).value,+document.getElementById(<s>'ac'</s>).value],fragile:document.getElementById(<s>'af'</s>).checked});
+    document.getElementById(<s>'as'</s>).value=<s>''</s>;document.getElementById(<s>'an'</s>).value=<s>''</s>;
+    toast(<s>`</s><s>商品 </s><s>${</s>sku<s>}</s><s> 已添加</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState();
+  }<b>catch</b>(e){toast(e.message,<s>'e'</s>)}
+}
+<b>async</b> <b>function</b> searchProduct(){
+  <b>const</b> q=document.getElementById(<s>'sq'</s>).value.trim(),div=document.getElementById(<s>'sr'</s>);
+  <b>if</b>(!q){div.innerHTML=<s>''</s>;<b>return</b>}
+  <b>try</b>{
+    <b>const</b> d=<b>await</b> api(<s>'GET'</s>,<s>'/api/product/search?q='</s>+encodeURIComponent(q)),rs=d.search_results||[];
+    div.innerHTML=rs.length?rs.map(p=&gt;<s>`</s><s>&lt;div style="padding:2px 0"&gt;</s><s>${</s>esc(p.sku)<s>}</s><s> — </s><s>${</s>esc(p.name)<s>}</s><s>（库存:</s><s>${</s>p.stock<s>}</s><s>，可售:</s><s>${</s>p.stock-p.reserved<s>}</s><s>）位置(</s><s>${</s>p.location[<u>0</u>]<s>}</s><s>,</s><s>${</s>p.location[<u>1</u>]<s>}</s><s>)&lt;/div&gt;</s><s>`</s>).join(<s>''</s>):<s>'&lt;div style="color:var(--muted)"&gt;无结果&lt;/div&gt;'</s>;
+  }<b>catch</b>(e){}
+}
+<b>async</b> <b>function</b> restockProduct(){
+  <b>const</b> sku=document.getElementById(<s>'rs'</s>).value.trim();
+  <b>if</b>(!sku){toast(<s>'请填写商品编号'</s>,<s>'e'</s>);<b>return</b>}
+  <b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/product/restock'</s>,{sku,quantity:+document.getElementById(<s>'rq'</s>).value});toast(<s>`</s><s>${</s>sku<s>}</s><s> 补货成功</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}
+}
+<b>function</b> addLine(){<b>const</b> d=document.createElement(<s>'div'</s>);d.className=<s>'row'</s>;d.style.marginBottom=<s>'4px'</s>;d.innerHTML=<s>'&lt;input placeholder="SKU" class="ls"&gt;&lt;input type="number" value="1" min="1" class="lq" style="width:60px;flex:none"&gt;&lt;button class="btn btn-err btn-sm" onclick="rmLine(this)"&gt;×&lt;/button&gt;'</s>;document.getElementById(<s>'ol'</s>).appendChild(d)}
+<b>function</b> rmLine(b){<b>const</b> ls=document.getElementById(<s>'ol'</s>).children;<b>if</b>(ls.length&gt;<u>1</u>)b.parentElement.remove()}
+<b>async</b> <b>function</b> createOrder(){
+  <b>const</b> oi=document.getElementById(<s>'oi'</s>).value.trim();<b>if</b>(!oi){toast(<s>'请填写订单号'</s>,<s>'e'</s>);<b>return</b>}
+  <b>const</b> lines=[];
+  <b>for</b>(<b>const</b> c <b>of</b> document.getElementById(<s>'ol'</s>).children){
+    <b>const</b> sku=c.querySelector(<s>'.ls'</s>).value.trim(),qty=+c.querySelector(<s>'.lq'</s>).value;
+    <b>if</b>(sku&amp;&amp;qty&gt;<u>0</u>)lines.push([sku,qty]);
+  }
+  <b>if</b>(!lines.length){toast(<s>'至少需要一条商品明细'</s>,<s>'e'</s>);<b>return</b>}
+  <b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/order/create'</s>,{order_id:oi,lines});document.getElementById(<s>'oi'</s>).value=<s>''</s>;toast(<s>`</s><s>订单 </s><s>${</s>oi<s>}</s><s> 已创建</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}
+}
+
+<b>async</b> <b>function</b> reserveOrder(oid){<b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/order/reserve'</s>,{order_id:oid});toast(<s>`</s><s>${</s>oid<s>}</s><s> 库存已锁定</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+<b>async</b> <b>function</b> packOrder(oid){<b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/order/pack'</s>,{order_id:oid});toast(<s>`</s><s>${</s>oid<s>}</s><s> 已打包</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+<b>async</b> <b>function</b> completeOrder(oid){<b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/order/complete'</s>,{order_id:oid});toast(<s>`</s><s>${</s>oid<s>}</s><s> 已发货</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+<b>async</b> <b>function</b> cancelOrder(oid){<b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/order/cancel'</s>,{order_id:oid});toast(<s>`</s><s>${</s>oid<s>}</s><s> 已取消</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+<b>async</b> <b>function</b> returnOrder(oid){<b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/order/return'</s>,{order_id:oid});toast(<s>`</s><s>${</s>oid<s>}</s><s> 已退货</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+
+<b>async</b> <b>function</b> genRoute(oid){
+  <b>try</b>{<b>const</b> d=<b>await</b> api(<s>'POST'</s>,<s>'/api/order/route'</s>,{order_id:oid});route=d.route;
+    document.getElementById(<s>'route-bar'</s>).className=<s>'on'</s>;
+    document.getElementById(<s>'rt'</s>).innerHTML=<s>`</s><s>&lt;strong&gt;</s><s>${</s>esc(oid)<s>}</s><s> 拣货路线&lt;/strong&gt; &lt;code&gt;</s><s>${</s>d.route.map(p=&gt;<s>'('</s>+p.join(<s>','</s>)+<s>')'</s>).join(<s>' → '</s>)<s>}</s><s>&lt;/code&gt; &amp;nbsp; &lt;span style="color:var(--sub)"&gt;共 </s><s>${</s>d.steps<s>}</s><s> 步&lt;/span&gt;</s><s>`</s>;
+    renderGrid();toast(<s>`</s><s>路线已生成，共 </s><s>${</s>d.steps<s>}</s><s> 步</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}
+}
+<b>function</b> clearRoute(){route=<b>null</b>;document.getElementById(<s>'route-bar'</s>).className=<s>''</s>;renderGrid()}
+
+<b>async</b> <b>function</b> saveData(){<b>const</b> fn=document.getElementById(<s>'fn'</s>).value.trim()||<s>'warehouse_data.json'</s>;<b>try</b>{<b>await</b> api(<s>'POST'</s>,<s>'/api/save'</s>,{filename:fn});toast(<s>`</s><s>已保存到 </s><s>${</s>fn<s>}</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+<b>async</b> <b>function</b> loadData(){<b>const</b> fn=document.getElementById(<s>'fn'</s>).value.trim()||<s>'warehouse_data.json'</s>;<b>try</b>{route=<b>null</b>;document.getElementById(<s>'route-bar'</s>).className=<s>''</s>;<b>await</b> api(<s>'POST'</s>,<s>'/api/load'</s>,{filename:fn});toast(<s>`</s><s>已从 </s><s>${</s>fn<s>}</s><s> 加载</s><s>`</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+<b>async</b> <b>function</b> resetWH(){<b>try</b>{route=<b>null</b>;document.getElementById(<s>'route-bar'</s>).className=<s>''</s>;<b>await</b> api(<s>'POST'</s>,<s>'/api/reset'</s>);toast(<s>'已重置为演示仓库'</s>,<s>'s'</s>);<b>await</b> fetchState()}<b>catch</b>(e){toast(e.message,<s>'e'</s>)}}
+
+<i>// ===== helpers =====</i>
+<b>function</b> sel(r,c){document.getElementById(<s>'ar'</s>).value=r;document.getElementById(<s>'ac'</s>).value=c;toast(<s>`</s><s>坐标已设为 (</s><s>${</s>r<s>}</s><s>, </s><s>${</s>c<s>}</s><s>)</s><s>`</s>,<s>'s'</s>)}
+<b>function</b> statusLabel(s){<b>const</b> m={CREATED:<s>'待处理'</s>,RESERVED:<s>'已锁定'</s>,PACKED:<s>'已打包'</s>,SHIPPED:<s>'已发货'</s>,CANCELLED:<s>'已取消'</s>,RETURNED:<s>'已退货'</s>};<b>return</b> m[s]||s}
+<b>function</b> toast(msg,type){
+  <b>const</b> c=document.getElementById(<s>'toasts'</s>),el=document.createElement(<s>'div'</s>);
+  el.className=<s>'toast toast-'</s>+(type===<s>'e'</s>?<s>'e'</s>:<s>'s'</s>);el.textContent=msg;c.appendChild(el);
+  setTimeout(()=&gt;{el.style.opacity=<s>'0'</s>;el.style.transition=<s>'opacity .3s'</s>;setTimeout(()=&gt;el.remove(),<u>300</u>)},<u>2500</u>);
+}
+<b>function</b> esc(s){<b>return</b> String(s).replace(<s>/&amp;/g</s>,<s>'&amp;amp;'</s>).replace(<s>/&lt;/g</s>,<s>'&amp;lt;'</s>).replace(<s>/&gt;/g</s>,<s>'&amp;gt;'</s>).replace(<s>/"/g</s>,<s>'&amp;quot;'</s>)}
+
+<i>// ===== init =====</i>
+fetchState();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre><pre tabindex="0" aria-label="启动.bat" hidden><code>@<b>echo</b> off
+<b>cd</b> /d <s>"</s>%~dp0<s>"</s>
+
+<b>echo</b>.
+<b>echo</b>   ============================================
+<b>echo</b>     Mini Warehouse Simulator
+<b>echo</b>   ============================================
+<b>echo</b>.
+
+where python &gt;nul <u>2</u>&gt;&amp;<u>1</u>
+<b>if</b> %errorlevel% neq 0 (
+    <b>echo</b>   [ERROR] Python not found in PATH
+    <b>echo</b>   Please install Python first:
+    <b>echo</b>   https://www.python.org/downloads/
+    <b>echo</b>.
+    <b>pause</b>
+    <b>exit</b> /b
+)
+
+<b>echo</b>   Starting server...
+<b>start</b> /B python server.py
+timeout /t 3 /nobreak &gt;nul
+<b>echo</b>   Opening browser...
+<b>start</b> http://localhost:8080
+<b>echo</b>.
+<b>echo</b>   Server: http://localhost:8080
+<b>echo</b>   Close this window to stop.
+<b>echo</b>.
+<b>pause</b>
+</code></pre><pre tabindex="0" aria-label="sample_data.json" hidden><code>{
+    "grid": [
+        [
+            <s>"S"</s>,
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"."</s>
+        ],
+        [
+            <s>"."</s>,
+            <s>"X"</s>,
+            <s>"X"</s>,
+            <s>"."</s>,
+            <s>"."</s>
+        ],
+        [
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"P"</s>,
+            <s>"."</s>,
+            <s>"."</s>
+        ],
+        [
+            <s>"."</s>,
+            <s>"X"</s>,
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"P"</s>
+        ],
+        [
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"."</s>,
+            <s>"."</s>
+        ]
+    ],
+    "products": {
+        "P001": {
+            "type": <s>"Product"</s>,
+            "sku": <s>"P001"</s>,
+            "name": <s>"Keyboard"</s>,
+            "stock": <u>8</u>,
+            "reserved": <u>0</u>,
+            "location": [
+                <u>2</u>,
+                <u>2</u>
+            ]
+        },
+        "P002": {
+            "type": <s>"FragileProduct"</s>,
+            "sku": <s>"P002"</s>,
+            "name": <s>"Monitor"</s>,
+            "stock": <u>4</u>,
+            "reserved": <u>0</u>,
+            "location": [
+                <u>3</u>,
+                <u>4</u>
+            ],
+            "fragile": <b>true</b>,
+            "handling_note": <s>"Handle with care"</s>
+        }
+    },
+    "orders": {
+        "O001": {
+            "order_id": <s>"O001"</s>,
+            "lines": [
+                {
+                    "sku": <s>"P001"</s>,
+                    "quantity": <u>2</u>
+                },
+                {
+                    "sku": <s>"P002"</s>,
+                    "quantity": <u>1</u>
+                }
+            ],
+            "status": <s>"SHIPPED"</s>
+        },
+        "O002": {
+            "order_id": <s>"O002"</s>,
+            "lines": [
+                {
+                    "sku": <s>"P002"</s>,
+                    "quantity": <u>999</u>
+                }
+            ],
+            "status": <s>"CREATED"</s>
+        }
+    },
+    "task_log": [
+        <s>"Product added: P001"</s>,
+        <s>"Product added: P002"</s>,
+        <s>"Order created: O001"</s>,
+        <s>"Order status changed: O001, CREATED -&gt; RESERVED"</s>,
+        <s>"Stock reserved for order: O001"</s>,
+        <s>"Picking route generated for order: O001"</s>,
+        <s>"Order status changed: O001, RESERVED -&gt; PACKED"</s>,
+        <s>"Order status changed: O001, PACKED -&gt; SHIPPED"</s>,
+        <s>"Order completed and shipped: O001"</s>,
+        <s>"Order created: O002"</s>
+    ]
+}</code></pre><p><a href="#top">返回演示 ↑</a></p></section></main><script>const states=[["CREATED", [[10, 0, 10], [5, 0, 5]]], ["RESERVED", [[10, 2, 8], [5, 1, 4]]], ["PACKED", [[10, 2, 8], [5, 1, 4]]], ["SHIPPED", [[8, 0, 8], [4, 0, 4]]]];function render(i){const [s,rows]=states[i];document.querySelector('#status').textContent='订单状态 · '+s;document.querySelector('#stock').innerHTML=rows.map((r,j)=>'<tr><td>'+['键盘','显示器'][j]+'</td>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');for(const el of document.querySelectorAll('.cell')){const n=Number(el.dataset.step),active=i>0&&n>=0;el.classList.toggle('path',active);el.textContent=active?(n===0?'起点':n+(el.dataset.label==='货位'?' · 货位':'')):el.dataset.label}document.querySelector('#route').textContent=i===0?'锁定库存后可查看拣货路线。':'按订单行依次到达两个货位，每段使用 BFS 求最短路径。数字表示行走步数。'}const buttons=[...document.querySelectorAll('button[data-i]')];function activate(i){buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));render(i)}buttons.forEach((b,i)=>b.onclick=()=>activate(i));activate(0);</script>
+<script>
+(()=>{
+ const select=document.getElementById('filelist'), panels=[...document.querySelectorAll('#source pre')];
+ function show(){
+   const current=panels[select.selectedIndex];
+   for(const p of panels)p.hidden=p!==current;
+   current.scrollTop=current.scrollLeft=0;
+   document.getElementById('path').textContent=select.value+'  ·  '+current.textContent.trimEnd().split('\n').length+' 行';
+ }
+ select.onchange=show;
+ document.getElementById('savefile').onclick=()=>{
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([panels[select.selectedIndex].textContent],{type:'text/plain;charset=utf-8'}));
+   a.download=select.value.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ };
+ show();
+})();
+</script>
+</html>
